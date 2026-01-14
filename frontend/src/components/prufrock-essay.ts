@@ -25,6 +25,17 @@ export class PrufrockEssay extends LitElement {
       margin: 0 auto;
       padding: 0 24px;
       padding-bottom: 20vh;
+      /* Subtle frosted glass effect for readability */
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.7) 15%,
+        rgba(255, 255, 255, 0.7) 85%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      padding-left: 48px;
+      padding-right: 48px;
+      position: relative;
     }
 
     /* Massive breathing room before the piece begins */
@@ -97,7 +108,7 @@ export class PrufrockEssay extends LitElement {
       font-family: var(--wn-font-body);
       font-size: clamp(1rem, 2vw, 1.1rem);
       line-height: 1.8;
-      color: var(--wn-color-text);
+      color: var(--wn-color-ink);
       margin: 0 0 1.4rem 0;
       text-align: left;
       hyphens: auto;
@@ -165,6 +176,8 @@ export class PrufrockEssay extends LitElement {
     @media (max-width: 480px) {
       .essay-container {
         padding: 0 20px;
+        padding-left: 28px;
+        padding-right: 28px;
       }
 
       .essay-header {
