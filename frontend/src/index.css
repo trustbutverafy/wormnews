@@ -50,7 +50,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  background: var(--wn-color-paper);
+  background: transparent;
   color: var(--wn-color-text);
   font-family: var(--wn-font-body);
   font-size: 16px;

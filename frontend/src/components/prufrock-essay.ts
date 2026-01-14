@@ -339,7 +339,9 @@ export class PrufrockEssay extends LitElement {
             actually quite happy in these moments—anonymous in a crowd, lost in thought,
             listening to Mickey Newbury or Townes Van Zandt lament the drug-soaked, failing
             remnants of a life. Their voices are so tired. They remind me that I still exist.
-            <span class="q">Some look like they'll cry forever—tell me what their laughter means.</span>
+            <blockquote>
+              <p>Some look like they'll cry forever—tell me what their laughter means.</p>
+            </blockquote>
           </p>
         </section>
 
