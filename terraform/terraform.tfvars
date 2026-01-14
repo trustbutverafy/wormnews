@@ -1,0 +1,5 @@
+domain_name    = "wormnews.net"
+environment    = "production"
+aws_profile    = "terraform-user"
+aws_region     = "us-west-1"
+hosted_zone_id = "Z04141003ESSPG6MKMPRR"

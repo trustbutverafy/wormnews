@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>prufrock in mexico city — Worm News</title>
+    <meta name="description" content="Personal essays from the underground. Writing by Veronica.">
+    <meta name="theme-color" content="#1a1a1a">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="prufrock in mexico city — Worm News">
+    <meta property="og:description" content="In memory I see the Golden Gate Bridge in the far-distance, parallax-shifting, coming in and out of view...">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://wormnews.net">
+
+    <!-- Fonts: Cormorant Garamond (display) + Spectral (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@400;500&family=Spectral:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+
+    <style>
+        /* Critical CSS - prevent flash of unstyled content */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #faf9f7;
+            opacity: 0;
+            animation: fadeIn 0.5s ease 0.1s forwards;
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <worm-news-app></worm-news-app>
+    <script type="module" src="/src/worm-news-app.ts"></script>
+</body>
+</html>
