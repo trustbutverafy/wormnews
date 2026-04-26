@@ -186,7 +186,7 @@ export class TwilightFog extends LitElement {
 
   firstUpdated() {
     this.initThree()
-    this.animate()
+    this.tick()
     window.addEventListener('resize', this.handleResize)
   }
 
@@ -231,8 +231,8 @@ export class TwilightFog extends LitElement {
     this.scene.add(mesh)
   }
 
-  private animate = () => {
-    this.animationId = requestAnimationFrame(this.animate)
+  private tick = () => {
+    this.animationId = requestAnimationFrame(this.tick)
 
     if (this.material && this.renderer && this.scene && this.camera) {
       const elapsed = (Date.now() - this.startTime) / 1000

@@ -52,6 +52,25 @@ resource "aws_cloudfront_response_headers_policy" "security" {
     }
   }
 
+  cors_config {
+    access_control_allow_credentials = false
+
+    access_control_allow_headers {
+      items = ["*"]
+    }
+
+    access_control_allow_methods {
+      items = ["GET", "HEAD", "OPTIONS"]
+    }
+
+    access_control_allow_origins {
+      items = ["https://wormnews.net"]
+    }
+
+    access_control_max_age_sec = 86400
+    origin_override            = true
+  }
+
   custom_headers_config {
     items {
       header   = "Permissions-Policy"
@@ -59,6 +78,25 @@ resource "aws_cloudfront_response_headers_policy" "security" {
       override = true
     }
   }
+}
+
+# Rewrite /slug to /slug/index.html for pretty URLs
+resource "aws_cloudfront_function" "url_rewrite" {
+  name    = "${var.environment}-wormnews-url-rewrite"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOF
+    function handler(event) {
+      var request = event.request;
+      var uri = request.uri;
+      if (uri.endsWith('/')) {
+        request.uri += 'index.html';
+      } else if (!uri.includes('.')) {
+        request.uri += '/index.html';
+      }
+      return request;
+    }
+  EOF
 }
 
 # CloudFront Distribution
@@ -94,6 +132,11 @@ resource "aws_cloudfront_distribution" "main" {
     max_ttl                    = 86400
     compress                   = true
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.url_rewrite.arn
+    }
   }
 
   # Handle SPA routing by redirecting errors to index.html
