@@ -1,0 +1,15 @@
+{
+  // Worm News: a Worker with no script, serving the Vite build as static assets.
+  // Static asset requests are free on Cloudflare. No routes or custom domain yet (see DEPLOY.md).
+  "name": "wormnews",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./frontend/dist",
+    // /slug -> /slug/index.html and /slug/ -> /slug/index.html (what the CloudFront rewrite did)
+    "html_handling": "auto-trailing-slash",
+    // Unknown navigations get /index.html with 200, so the app can show "Essay not found"
+    // (what the CloudFront 403/404 -> /index.html custom error response did). Missing
+    // files such as /assets/x.js still return a real 404.
+    "not_found_handling": "single-page-application"
+  }
+}
