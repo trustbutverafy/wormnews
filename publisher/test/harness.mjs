@@ -69,8 +69,16 @@ export async function startGardend({ env = {}, prefix = 'wormnews-test-' } = {})
     pid: child.pid,
     apiUrl: `http://127.0.0.1:${port}`,
     log: () => log,
+    /** The profile's master key (what the owner's page holds). */
+    key() {
+      return JSON.parse(readFileSync(join(profile, 'selfhost-key.json'), 'utf8')).key
+    },
     /** A scoped client token minted by the CLI (`gardend token create`), as a gardend client. */
     token(grant, graphs = []) {
+      return new Gardend({ mcpUrl: `http://127.0.0.1:${port}/mcp`, token: this.tokenSecret(grant, graphs) })
+    },
+    /** The same, as the bare secret (for a raw HTTP request). */
+    tokenSecret(grant, graphs = []) {
       const out = execFileSync(GARDEND, ['token', 'create', '--label', `test-${grant}`, '--grant', grant, ...graphs.flatMap(g => ['--graph', g]), '--profile', profile, '--json'], {
         env: { ...process.env, SOPHIA_HOME: profile, GARDEN_NO_UPDATE_CHECK: '1' },
         encoding: 'utf8',
@@ -78,7 +86,7 @@ export async function startGardend({ env = {}, prefix = 'wormnews-test-' } = {})
       const parsed = JSON.parse(out)
       const secret = parsed.token ?? parsed.secret ?? parsed.value
       if (!secret) throw new Error(`token create answered no token (keys: ${Object.keys(parsed).join(', ')})`)
-      return new Gardend({ mcpUrl: `http://127.0.0.1:${port}/mcp`, token: secret })
+      return secret
     },
     async stop({ keepProfile = false } = {}) {
       if (exited === null) {

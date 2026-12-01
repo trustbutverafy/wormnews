@@ -22,6 +22,8 @@ export function writeSite(files, dir) {
   }
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, MARK), 'Written by the Worm News publisher; emptied and rewritten on every build.\n')
+  // wrangler uploads every file of the folder but those named here.
+  writeFileSync(join(dir, '.assetsignore'), `${MARK}\n.assetsignore\n`)
   const manifest = []
   for (const [path, file] of [...files.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const target = join(dir, ...path.split('/').filter(Boolean))

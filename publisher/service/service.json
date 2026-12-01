@@ -1,0 +1,11 @@
+{
+  "serviceId": "wormnews",
+  "displayName": "Worm News",
+  "command": "node",
+  "args": ["src/service.mjs"],
+  "workingDir": ".",
+  "healthPath": "/health",
+  "autostart": false,
+  "requires": { "node": "22.19" },
+  "mcp": { "path": "/mcp", "graphs": ["wormnews"], "toolPrefix": "wormnews_", "timeoutMs": 120000 }
+}
