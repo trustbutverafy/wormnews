@@ -149,3 +149,29 @@ test('chat: gardend lends the tools; a member sees only the read-only ones; stat
   const previewed = await member.call('wormnews_preview', { graph_id: GRAPH })
   assert.equal(previewed.url, `http://127.0.0.1:${previewPort}/`)
 })
+
+test('the Sophia page\'s client: status, preview, and a publish that fixes a new essay\'s address as the owner', async () => {
+  const { WormNewsClient, describeUnreachable } = await import('../sophia-page/src/client.ts')
+  const client = new WormNewsClient(engine.apiUrl, () => engine.key(), GRAPH)
+  const state = await client.serviceState()
+  assert.equal(state.state, 'running')
+  const folders = (await client.status()).folders
+  const fresh = await engine.gardend.call('create_document', { graphId: GRAPH, title: 'Wasps', parentId: folders.essays })
+  await engine.gardend.call('write_document', { graphId: GRAPH, documentId: fresh.documentId, tiptapJson: { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'one' }] }, { type: 'paragraph', content: [{ type: 'text', text: 'Sting.' }] }] } })
+
+  const plan = await client.dryRun()
+  assert.deepEqual(plan.mint.map(m => m.slug), ['wasps'])
+  const steps = []
+  // The deploy itself stops at the Keychain (the test's item does not exist); the owner's mint has happened by then.
+  await assert.rejects(client.publish(step => steps.push(step)), error => error.code === 'deploy_keychain')
+  assert.ok(steps.some(s => s.includes('/wasps/')), steps.join(' / '))
+  const after = await client.status()
+  assert.equal(after.essays.find(e => e.title === 'Wasps').slug, 'wasps')
+
+  const preview = await client.preview()
+  assert.ok(preview.essays.some(e => e.slug === 'wasps'))
+
+  const stranger = new WormNewsClient(engine.apiUrl, () => engine.tokenSecret('member', [GRAPH]), GRAPH)
+  const refused = await stranger.status().catch(error => error)
+  assert.equal(describeUnreachable(refused).words, 'This key may not reach Worm News: it needs the owner’s key.')
+})
