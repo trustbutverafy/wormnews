@@ -1,7 +1,7 @@
 // A real gardend on a throwaway profile, for the tests (no mocks: every test talks to the engine itself).
 //
-// WORMNEWS_TEST_GARDEND names the binary (default: the validated debug build of gardend main, 193c238). The profile
-// is a fresh temporary folder, always passed explicitly, so no test ever reaches a real Sophia home.
+// WORMNEWS_TEST_GARDEND names the gardend binary (built from gardend main; these tests ran against 193c238). The
+// profile is a fresh temporary folder, always passed explicitly, so no test ever reaches a real Sophia home.
 
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Gardend, gardendFromProfile } from '../src/gardend.mjs'
 
-export const GARDEND = process.env.WORMNEWS_TEST_GARDEND ?? '/Users/vera/dev/cloud4-validate-engine-20261130/src-tauri/target/validated/gardend-193c238-debug'
+export const GARDEND = process.env.WORMNEWS_TEST_GARDEND ?? ''
 
 export function freePort() {
   return new Promise((resolve, reject) => {
@@ -30,7 +30,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
  * Resolves to { gardend (master key client), profile, port, apiUrl, log(), token(grant, graphs), stop() }.
  */
 export async function startGardend({ env = {}, prefix = 'wormnews-test-' } = {}) {
-  if (!existsSync(GARDEND)) throw new Error(`no gardend at ${GARDEND} (set WORMNEWS_TEST_GARDEND)`)
+  if (!GARDEND || !existsSync(GARDEND)) throw new Error(`set WORMNEWS_TEST_GARDEND to a gardend binary (${GARDEND || 'unset'})`)
   const profile = mkdtempSync(join(tmpdir(), prefix))
   const port = await freePort()
   let log = ''

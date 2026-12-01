@@ -140,11 +140,11 @@ export class WormNewsPage {
   }
 
   private async doTurnOn(): Promise<void> {
-    await this.client.turnOn()
+    const how = await this.client.turnOn()
     this.note = { kind: 'info', html: '<p>Worm News is starting…</p>' }
     this.render()
     await this.waitForService()
-    this.note = null
+    this.note = how === 'enabled' ? null : { kind: 'info', html: '<p>Started for now. This Sophia cannot keep it on by itself yet: <code>gardend service enable wormnews</code> does.</p>' }
   }
 
   private async doPreview(): Promise<void> {

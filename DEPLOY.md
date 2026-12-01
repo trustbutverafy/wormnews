@@ -1,62 +1,65 @@
-# Deploying wormnews.net on Cloudflare
+# Publishing wormnews.net
 
-The site is a Vite build (`frontend/dist`) served by a Cloudflare Worker named `wormnews` that has no code of
-its own, only static assets (`wrangler.jsonc`). Static asset requests are free.
+Since 2026-11-30 the site is **published from the `wormnews` graph in the owner's Sophia** by `publisher/`
+(design: the hub's `plans/2026-11-11-wormnews-graph-site/DESIGN.md`). It is real HTML per page on a Cloudflare
+Worker named `wormnews` that has no code of its own, only static assets (static asset requests are free).
 
-`terraform/` and `frontend/deploy.sh` describe the AWS home (S3 + CloudFront + Route 53 + ACM) that is being
-retired. They are left untouched as history; do not run them.
+- An essay is a document in the folder **Essays** (published) or **Drafts** (not). Its title and description are the
+  document's own. Moving a document between the two folders is publishing and unpublishing (on the next Publish).
+- The first time an essay is published it gets an address `/<slug>/` (from its title) and a date, written once as
+  `wn:slug` and `wn:publishedAt` in the graph's `:user:rdf`; later title edits never move it.
+- The pages: `/` (essays newest first), `/<slug>/` (numbered sections at each level-2 heading), `404.html` (a real
+  404), `feed.xml` (Atom, summaries only), `sitemap.xml`, `robots.txt`, `_headers` (CSP and the security headers
+  CloudFront sent). Drafts appear in no published file. Fonts still come from Google Fonts, as before.
+- The look is the Lit site's, ported (`publisher/site/`); the ink shader runs on raw WebGL instead of three.js and
+  stands still for readers who ask for less motion. Text is readable without JavaScript.
 
-## Build
+## In Sophia (the owner)
+
+Open **Worm News** in Sophia's app picker (the page `/wormnews`). **Preview** renders the site with the drafts
+(marked) and serves it on this Mac only, at `http://127.0.0.1:4326/`. **Publish** first says what it would do (the
+essays, any new address); **Publish now** does it and links the live address. In chat, inside the `wormnews`
+graph, "preview worm news" works (the `wormnews_preview` and `wormnews_status` tools); publishing is the page's.
+
+The pieces: `publisher/service/` is the service gardend supervises (`service.json`, off until the owner turns it
+on; `install-into-app.sh` puts it into Sophia.app), `publisher/sophia-page/` is the page (a Shrubbery shell
+extension; `build-ui.sh` builds Sophia's UI with it). Settings are the service's environment
+(`gardend service env set NAME --service wormnews`, or the page's Settings on a gardend with the control plane's
+`service_env_set`): `WORMNEWS_CF_ACCOUNT_ID` (required to publish), `WORMNEWS_CF_TOKEN_ITEM` (the Keychain item
+holding the Cloudflare API token, default `cloudflare-api-token`; its account `WORMNEWS_CF_TOKEN_ACCOUNT`, default
+the user), `WORMNEWS_CUSTOM_DOMAINS`, `WORMNEWS_WORKER`, `WORMNEWS_GRAPH`, `WORMNEWS_PREVIEW_PORT`. The token is read
+from the Keychain at the moment of a deploy, given to wrangler in its environment, and never stored or printed.
+
+## From a terminal
 
 ```bash
-cd frontend
-pnpm install --frozen-lockfile
-pnpm build            # writes frontend/dist
+cd publisher && pnpm install
+node src/cli.mjs status  --profile ~/sophia             # what is published, what is a draft, what would be minted
+node src/cli.mjs import  --profile ~/sophia [--apply]   # once: the two Markdown essays into the graph
+node src/cli.mjs preview --profile ~/sophia             # http://127.0.0.1:4326/ until Ctrl-C
+node src/cli.mjs publish --profile ~/sophia [--check]   # a dry run (--check: wrangler checks the deploy too)
+WORMNEWS_CF_ACCOUNT_ID=... node src/cli.mjs publish --profile ~/sophia --apply
 ```
 
-Checked 2026-11-11: this build is byte-for-byte the copy that was live on S3 (same file list, same hashes).
+`--profile` names a Sophia home that a running gardend serves (its `loopback.json`). Tests (`pnpm test`) start
+their own gardend on a throwaway profile: set `WORMNEWS_TEST_GARDEND` to a gardend binary.
+`test/browser-check.mjs <url> <dir> [<old-url>]` and `test/sophia-page-check.mjs` drive a real Chrome.
 
-## Deploy (one command, from the repo root)
+## The domain (not done)
 
-```bash
-npx wrangler@4 deploy
-```
-
-Needs `wrangler login` (or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). This publishes the Worker at
-`wormnews.<account-subdomain>.workers.dev`. Look at it there before touching DNS.
-
-How addresses behave (`html_handling: auto-trailing-slash`, `not_found_handling: single-page-application`):
-`/prufrock-in-mexico-city` and `/prufrock-in-mexico-city/` both serve that folder's `index.html`; an unknown
-path serves `/index.html` with status 200 (the app shows "Essay not found"), as CloudFront did; a missing
-file under `/assets/` is a real 404.
-
-## DNS steps that remain (not done)
-
-1. Cloudflare dashboard: add the site `wormnews.net` (a zone). Pick the plan; Free is enough for a static site.
-   Cloudflare scans the existing Route 53 records; keep only what is still wanted. The current A record is an
-   alias to CloudFront and must not be copied.
-2. Attach the domain to the Worker: either add to `wrangler.jsonc`
-   `"routes": [{ "pattern": "wormnews.net", "custom_domain": true }]` and deploy again, or Workers & Pages >
-   wormnews > Settings > Domains & Routes > Add > Custom domain. Cloudflare creates the DNS record and
-   certificate itself. Add `www.wormnews.net` the same way if wanted (or a redirect to the apex).
-3. At the registrar, change the nameservers to the two that Cloudflare assigns to the zone. Note: the
-   registrar for this domain is GoDaddy per the owner (CLAUDE.md in this repo says Squarespace; check which
-   one actually holds it). Lower the NS TTL beforehand if the registrar allows. Propagation can take hours.
-4. After Cloudflare shows the zone active and the site answers on `https://wormnews.net`, the Route 53 zone
-   and the CloudFront distribution can be retired (their runbook, not this file).
-
-Email: if `wormnews.net` has MX or TXT records in Route 53, copy them into the Cloudflare zone before the
-nameserver change, or mail breaks.
-
-## Not carried over (decide later)
-
-CloudFront sent security headers (HSTS, X-Frame-Options DENY, a CSP, Permissions-Policy). Cloudflare serves
-none of them unless a `_headers` file is placed in the build (for example `frontend/public/_headers`). Not
-added here because it changes the build output; the CSP would also need testing against the Google Fonts links.
+1. Cloudflare dashboard: add the site `wormnews.net` (a zone; Free is enough). Copy any MX or TXT records first.
+2. Set `WORMNEWS_CUSTOM_DOMAINS=wormnews.net` (and `www.wormnews.net` if wanted) and publish: the Worker
+   configuration the publisher writes then carries them as custom domains; Cloudflare makes the DNS records and
+   the certificate.
+3. At the registrar (GoDaddy per the owner; CLAUDE.md says Squarespace), change the nameservers to Cloudflare's.
 
 ## Roll back
 
-Each deploy is a Worker version. `npx wrangler@4 rollback` returns to the previous version (or pick one in the
-dashboard under Deployments). To roll back past DNS, point the nameservers back to Route 53 (the four
-`ns-*.awsdns-*` servers listed in CLAUDE.md) while the AWS stack still exists; it does not after the AWS
-shutdown, so keep the old build (`git checkout 738ba7f` and rebuild) as the way to redeploy any earlier state.
+Each publish is a Worker version: `wrangler rollback` (or the dashboard's Deployments) returns to the one before.
+Moving an essay back to Drafts and publishing again takes it off the site; its address stays reserved for it.
+
+## History
+
+`wrangler.jsonc` at the repo root and `frontend/` are the Lit site as it was (Part A, 2026-11-11: that build is
+byte-for-byte the copy that was live on S3). Deploying that file would put the old site back. `terraform/` and
+`frontend/deploy.sh` describe the retired AWS home; do not run them.

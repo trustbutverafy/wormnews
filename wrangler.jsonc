@@ -1,4 +1,7 @@
 {
+  // HISTORY (2026-11-11, Part A): this deploys the OLD Lit build in frontend/dist. Since 2026-11-30 the site is
+  // published from the wormnews graph by publisher/ (see DEPLOY.md), which writes its own configuration; deploying
+  // this file would put the old site back.
   // Worm News: a Worker with no script, serving the Vite build as static assets.
   // Static asset requests are free on Cloudflare. No routes or custom domain yet (see DEPLOY.md).
   "name": "wormnews",

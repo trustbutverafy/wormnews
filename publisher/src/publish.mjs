@@ -32,6 +32,7 @@ export const SETTINGS = Object.freeze({
   WORMNEWS_CF_TOKEN_ACCOUNT: { key: 'keychainAccount', default: null, what: 'the Keychain item\'s account (default: this user)' },
   WORMNEWS_WRANGLER: { key: 'wrangler', default: null, what: 'a wrangler to use instead of the one beside the publisher' },
   WORMNEWS_PREVIEW_PORT: { key: 'previewPort', default: '4326', what: 'the port the preview is served on (127.0.0.1 only)' },
+  WORMNEWS_CUSTOM_DOMAINS: { key: 'customDomains', default: '', what: 'custom domains for the Worker, comma-separated (wormnews.net once its zone is on the account)' },
 })
 
 export function readSettings(env = process.env) {
@@ -42,6 +43,7 @@ export function readSettings(env = process.env) {
   }
   settings.keychainAccount ??= env.USER || null
   settings.previewPort = Number(settings.previewPort) || 4326
+  settings.customDomains = String(settings.customDomains ?? '').split(',').map(d => d.trim()).filter(Boolean)
   return settings
 }
 
@@ -143,6 +145,7 @@ export async function publish(gardend, settings, { workDir, apply = false, write
       keychainItem: settings.keychainItem,
       keychainAccount: settings.keychainAccount,
       wrangler: settings.wrangler,
+      customDomains: settings.customDomains,
       dryRun: !apply,
     })
     result.deploy = { url: deployed.url, versionId: deployed.versionId, dryRun: deployed.dryRun }

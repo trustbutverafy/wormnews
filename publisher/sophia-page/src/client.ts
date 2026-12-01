@@ -166,16 +166,18 @@ export class WormNewsClient {
     }
   }
 
-  /** Turn the service on (and on at every start), through the control plane; a gardend without it, by starting it. */
-  async turnOn(): Promise<void> {
+  /**
+   * Turn the service on, and on at every start, through the control plane (service_enable). A gardend older than
+   * that tool (before 2026-11-28) only starts it, for this run: `gardend service enable wormnews` keeps it on.
+   */
+  async turnOn(): Promise<'enabled' | 'started'> {
     try {
       await this.mcp('/control/mcp', 'service_enable', { serviceId: SERVICE_ID })
+      return 'enabled'
     } catch (error) {
-      if (error instanceof ServiceError && (error.status === 404 || error.code === 'tool_not_found' || error.code === '-32601')) {
-        await this.request(`/api/services/${SERVICE_ID}/start`, { method: 'POST' })
-        return
-      }
-      throw error
+      if (!(error instanceof ServiceError)) throw error
+      await this.request(`/api/services/${SERVICE_ID}/start`, { method: 'POST' })
+      return 'started'
     }
   }
 

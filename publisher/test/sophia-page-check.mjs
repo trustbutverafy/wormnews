@@ -83,6 +83,13 @@ try {
   await cdp('Page.navigate', { url: `${base.replace(/\/$/, '')}/#key=${key}` })
   await sleep(4000)
   await cdp('Page.navigate', { url: `${base.replace(/\/$/, '')}/wormnews` })
+  // A service that is off offers to turn itself on (the owner's control plane).
+  const first = await until(`(window.__deep('.page li .title') && 'list') || (window.__deep('.note.error') && ${noteText})`, 'the page', 60_000)
+  if (first !== 'list') {
+    await shot('0-off')
+    check(/off/.test(first), `the page says: ${first}`)
+    check(await click('Turn Worm News on'), 'Turn Worm News on pressed')
+  }
   const essays = await until(`window.__deep('.page li .title') && [...window.__deep('.page').querySelectorAll('li .title')].map(t => t.textContent)`, 'the essay list', 60_000)
   check(essays.length >= 2, `the page lists ${essays.join('; ')}`)
   await sleep(500)

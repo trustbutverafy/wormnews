@@ -51,12 +51,16 @@ export function wranglerBin(setting) {
   }
 }
 
-/** The Worker's configuration: static assets only, today's addresses, a real 404. */
-export function wranglerConfig({ worker, siteDir, compatibilityDate }) {
+/**
+ * The Worker's configuration: static assets only, today's addresses, a real 404, and the custom domains the
+ * settings name (none until the wormnews.net zone exists on the account).
+ */
+export function wranglerConfig({ worker, siteDir, compatibilityDate, customDomains = [] }) {
   return {
     name: worker,
     compatibility_date: compatibilityDate,
     workers_dev: true,
+    ...(customDomains.length ? { routes: customDomains.map(pattern => ({ pattern, custom_domain: true })) } : {}),
     assets: {
       directory: siteDir,
       html_handling: 'auto-trailing-slash',
@@ -83,13 +87,14 @@ export async function deploySite({
   keychainAccount,
   wrangler,
   compatibilityDate = DEPLOY_DEFAULTS.compatibilityDate,
+  customDomains = [],
   dryRun = false,
   timeoutMs = 300_000,
 }) {
   if (!dryRun && !accountId) throw new DeployError('no Cloudflare account id (WORMNEWS_CF_ACCOUNT_ID)', { code: 'needs_setting' })
   mkdirSync(workDir, { recursive: true })
   const configPath = join(workDir, 'wrangler.jsonc')
-  writeFileSync(configPath, `${JSON.stringify(wranglerConfig({ worker, siteDir: resolve(siteDir), compatibilityDate }), null, 2)}\n`)
+  writeFileSync(configPath, `${JSON.stringify(wranglerConfig({ worker, siteDir: resolve(siteDir), compatibilityDate, customDomains }), null, 2)}\n`)
   const bin = wranglerBin(wrangler)
   const token = dryRun ? null : await keychainSecret({ item: keychainItem, account: keychainAccount })
   const env = {
