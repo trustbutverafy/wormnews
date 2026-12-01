@@ -1,0 +1,23 @@
+{
+  "name": "wormnews-publisher",
+  "private": true,
+  "type": "module",
+  "description": "Publishes wormnews.net from the wormnews graph in a local gardend: read, render, preview, deploy.",
+  "bin": {
+    "wormnews": "./src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "service": "node src/service.mjs"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "dependencies": {
+    "wrangler": "4.151.3"
+  },
+  "devDependencies": {
+    "gray-matter": "^4.0.3",
+    "marked": "^15.0.0"
+  }
+}

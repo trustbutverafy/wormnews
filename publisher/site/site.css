@@ -1,0 +1,339 @@
+/*
+ * Worm News: white paper, angry spirits beneath.
+ *
+ * The look of the Lit site (frontend/src/index.css and the essay, home and app components), carried over to pages
+ * written as HTML. Text is readable without JavaScript: sections are hidden for their reveal only when the page's
+ * script has said it runs (html.js), and motion stops for readers who ask for less of it.
+ */
+
+:root {
+  --wn-color-paper: #faf9f7;
+  --wn-color-ink: #1a1714;
+  --wn-color-text: #2d2a26;
+  --wn-color-muted: #8a8580;
+  --wn-color-rule: #e0ddd8;
+  --wn-color-accent: #6b2d23;
+
+  --wn-font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --wn-font-body: 'Spectral', 'Georgia', serif;
+  --wn-font-sans: 'DM Sans', 'Helvetica Neue', sans-serif;
+
+  --wn-transition-fast: 150ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background: var(--wn-color-paper);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: transparent;
+  color: var(--wn-color-text);
+  font-family: var(--wn-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  opacity: 0;
+  animation: wn-fade-in 0.5s ease 0.1s forwards;
+}
+
+@keyframes wn-fade-in { to { opacity: 1; } }
+
+::selection { background: rgba(107, 45, 35, 0.2); color: var(--wn-color-ink); }
+
+a { color: var(--wn-color-accent); text-decoration: none; transition: color var(--wn-transition-fast); }
+a:hover { color: var(--wn-color-ink); }
+:focus-visible { outline: 2px solid var(--wn-color-accent); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--wn-color-paper); }
+::-webkit-scrollbar-thumb { background: var(--wn-color-rule); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--wn-color-muted); }
+
+/* The ink field (the shader) sits behind everything; the page script draws it. */
+.ink-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  display: block;
+}
+
+main { display: block; position: relative; z-index: 1; }
+
+/* ---- The chrome: home link, site mark ---- */
+
+.site-nav { position: fixed; top: 20px; left: 24px; z-index: 10; }
+
+.nav-home {
+  font-family: var(--wn-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--wn-color-muted);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  transition: color var(--wn-transition-fast);
+}
+.nav-home:hover { color: var(--wn-color-ink); }
+
+.site-mark {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  font-family: var(--wn-font-display);
+  font-size: 0.7rem;
+  color: var(--wn-color-muted);
+  opacity: 0.5;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* ---- Columns ---- */
+
+.home-container,
+.essay-container {
+  /* content-box, as in the Lit site's shadow roots (its global border-box never reached them): 640px of text */
+  box-sizing: content-box;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 48px 20vh;
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.7) 15%,
+    rgba(255, 255, 255, 0.7) 85%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* ---- Home ---- */
+
+.home-header { padding-top: 20vh; padding-bottom: 12vh; text-align: center; }
+
+.site-title,
+.essay-title {
+  font-family: var(--wn-font-display);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--wn-color-ink);
+  margin: 0;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: wn-fade-in-up 1s ease forwards;
+  animation-delay: 0.2s;
+}
+.site-title { font-size: clamp(2.4rem, 5vw, 3.4rem); }
+
+.essay-list { list-style: none; padding: 0; margin: 0; }
+
+.essay-item {
+  margin-bottom: 4rem;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: wn-fade-in-up 0.7s ease forwards;
+  animation-delay: 0.5s;
+}
+.essay-item:nth-child(2) { animation-delay: 0.7s; }
+.essay-item:nth-child(3) { animation-delay: 0.9s; }
+.essay-item:nth-child(n + 4) { animation-delay: 1.1s; }
+
+.essay-link { text-decoration: none; display: block; }
+
+.list-title {
+  font-family: var(--wn-font-display);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--wn-color-ink);
+  margin: 0 0 0.4rem 0;
+  line-height: 1.3;
+  transition: color var(--wn-transition-fast);
+}
+.essay-link:hover .list-title { color: var(--wn-color-accent); }
+
+.list-description {
+  font-family: var(--wn-font-sans);
+  font-size: 0.85rem;
+  color: var(--wn-color-muted);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+/* ---- Essay ---- */
+
+.essay-header { padding-top: 20vh; padding-bottom: 10vh; text-align: center; }
+.essay-title { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+
+.essay-section { margin-bottom: 6vh; }
+
+/* The reveal on scroll, only where the page script runs (it marks <html class="js"> and adds .visible). */
+.js .essay-section {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.js .essay-section.visible { opacity: 1; transform: translateY(0); }
+
+.section-header { margin: 0 0 2.5rem 0; padding-top: 5vh; text-align: center; }
+.section-header:first-of-type { padding-top: 0; }
+
+.section-numeral {
+  font-family: var(--wn-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--wn-color-muted);
+  letter-spacing: 0.25em;
+  margin-bottom: 0.75rem;
+  display: block;
+}
+
+.section-title {
+  font-family: var(--wn-font-sans);
+  font-size: clamp(0.85rem, 1.8vw, 0.95rem);
+  font-weight: 400;
+  color: var(--wn-color-text);
+  margin: 0;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.essay-container p {
+  font-family: var(--wn-font-body);
+  font-size: clamp(1rem, 2vw, 1.1rem);
+  line-height: 1.8;
+  color: var(--wn-color-ink);
+  margin: 0 0 1.4rem 0;
+  text-align: left;
+  hyphens: auto;
+}
+
+.essay-container em { font-style: italic; }
+
+.essay-container h3,
+.essay-container h4,
+.essay-container h5,
+.essay-container h6 {
+  font-family: var(--wn-font-sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--wn-color-text);
+  margin: 2.5rem 0 1rem;
+  letter-spacing: 0.02em;
+}
+
+.essay-container hr {
+  border: 0;
+  border-top: 1px solid var(--wn-color-rule);
+  margin: 3rem auto;
+  width: 30%;
+}
+
+/* Inline quotes: the quote marks are drawn in the display face. */
+.q::before,
+.q::after {
+  font-family: var(--wn-font-display);
+  font-size: 1.1em;
+  color: var(--wn-color-ink);
+}
+.q::before { content: open-quote; }
+.q::after { content: close-quote; }
+
+blockquote {
+  margin: 2rem 0 2rem 1.5rem;
+  padding-left: 1.5rem;
+  border-left: 2px solid var(--wn-color-accent);
+  font-style: italic;
+}
+.essay-container blockquote p { color: var(--wn-color-ink); margin-bottom: 0; }
+
+.essay-container .fragment-note {
+  font-family: var(--wn-font-body);
+  font-size: 0.9rem;
+  color: var(--wn-color-muted);
+  font-style: italic;
+  margin-top: 2rem;
+}
+
+.error-message {
+  font-family: var(--wn-font-body);
+  font-size: 1rem;
+  color: var(--wn-color-muted);
+  text-align: center;
+  padding: 20vh 2rem;
+}
+
+/* ---- Preview only (never in a published page) ---- */
+
+.preview-tag {
+  position: fixed;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  font-family: var(--wn-font-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: var(--wn-color-paper);
+  background: var(--wn-color-accent);
+  padding: 0.2rem 0.6rem;
+  border-radius: 2px;
+}
+
+.drafts-heading {
+  font-family: var(--wn-font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--wn-color-muted);
+  letter-spacing: 0.25em;
+  text-transform: lowercase;
+  text-align: center;
+  margin: 2rem 0 3rem;
+}
+.essay-item.is-draft .list-title { color: var(--wn-color-muted); }
+
+@keyframes wn-fade-in-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .site-nav { top: 12px; left: 16px; }
+  .site-mark { bottom: 12px; right: 12px; font-size: 0.6rem; }
+  .preview-tag { bottom: 12px; left: 16px; }
+}
+
+@media (max-width: 480px) {
+  .home-container,
+  .essay-container { padding-left: 28px; padding-right: 28px; }
+  .home-header,
+  .essay-header { padding-top: 12vh; padding-bottom: 6vh; }
+  blockquote { margin-left: 0; }
+}
+
+/* Less motion, when asked: everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  body,
+  .site-title,
+  .essay-title,
+  .essay-item { animation: none; opacity: 1; transform: none; }
+  .js .essay-section { opacity: 1; transform: none; transition: none; }
+}
