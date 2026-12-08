@@ -1,11 +1,10 @@
 // node test/browser-check.mjs <new-site-url> <out-dir> [<old-site-url>]
 //
 // A real headless Chrome over CDP (its own profile; no extensions). For the home page and each essay of the new
-// site, at 1440 and 390 px: the console stays clean (CSP refusals included), there is no horizontal scroll, the ink
-// field draws (a WebGL canvas whose pixels are not blank), sections are revealed when scrolled to, and every section
-// is visible at once under prefers-reduced-motion. With <old-site-url> (the Lit site) it also compares, essay by
-// essay, the text a reader sees, and screenshots both for a side-by-side look. Exits 1 if a check fails.
-// Headless Chrome draws WebGL with SwiftShader (software): the frame is real, its speed is not a phone's.
+// site, at 1440 and 390 px: the console stays clean (CSP refusals included), there is no horizontal scroll, the
+// page carries no script and no canvas, and every section is there to read. With <old-site-url> (the Lit site) it
+// also compares, essay by essay, the text a reader sees, and screenshots both for a side-by-side look. Exits 1 if a
+// check fails.
 
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
@@ -67,25 +66,10 @@ const ARTICLE_TEXT = `(() => {
   const deep = (root, sel) => { const found = root.querySelector(sel); if (found) return found; for (const el of root.querySelectorAll('*')) { if (el.shadowRoot) { const f = deep(el.shadowRoot, sel); if (f) return f } } return null }
   const article = deep(document, 'article')
   if (!article) return null
-  const parts = [...article.querySelectorAll('h1, .section-numeral, .section-title, p')]
+  const parts = [...article.querySelectorAll('h1, .section-numeral, .section-title, p:not(.essay-deck)')]
     .map(el => (el.textContent || '').replace(/\\s+/g, ' ').trim())
   return parts.join(' | ')
 })()`
-
-/** Whether the ink field drew: a WebGL canvas whose pixels differ from one another. */
-const INK_DRAWN = `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-  const deep = root => { for (const el of root.querySelectorAll('*')) { if (el.tagName === 'CANVAS') return el; if (el.shadowRoot) { const f = deep(el.shadowRoot); if (f) return f } } return null }
-  const c = deep(document)
-  if (!c) return resolve({ canvas: false })
-  const gl = c.getContext('webgl') || c.getContext('webgl2')
-  if (!gl) return resolve({ canvas: true, gl: false })
-  const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight
-  const px = new Uint8Array(w * h * 4)
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
-  const colors = new Set()
-  for (let i = 0; i < px.length; i += 4 * 97) colors.add(px[i] + ',' + px[i + 1] + ',' + px[i + 2])
-  resolve({ canvas: true, colors: colors.size, w, h })
-})))`
 
 try {
   let target
@@ -107,7 +91,7 @@ try {
   await cdp('Log.enable')
 
   await open(base, 1440)
-  const essays = await evaluate(`[...document.querySelectorAll('.essay-list a.essay-link')].map(a => ({ href: a.getAttribute('href'), title: a.querySelector('.list-title').textContent.trim() }))`)
+  const essays = await evaluate(`[...document.querySelectorAll('.index a.entry-link')].map(a => ({ href: a.getAttribute('href'), title: a.querySelector('.entry-title').textContent.trim() }))`)
   check(essays.length > 0, `the front page lists ${essays.length} essays: ${essays.map(e => e.title).join('; ')}`)
   const pages = [{ name: 'home', path: '/' }, ...essays.map(e => ({ name: e.href.replace(/\//g, ''), path: e.href }))]
 
@@ -118,22 +102,16 @@ try {
       check(errors.length === 0, `${page.name} @${width}: console clean${errors.length ? `: ${errors.join(' / ')}` : ''}`)
       const overflow = await evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
       check(overflow <= 0, `${page.name} @${width}: no horizontal scroll (${overflow})`)
-      const ink = await evaluate(INK_DRAWN)
-      check(ink.canvas && ink.colors > 3, `${page.name} @${width}: the ink field draws (${JSON.stringify(ink)})`)
+      const plain = await evaluate(`document.querySelectorAll('script, canvas').length`)
+      check(plain === 0, `${page.name} @${width}: no script and no canvas (${plain})`)
       await shot(`new-${page.name}-${width}`)
       if (page.path !== '/') {
-        const before = await evaluate(`[...document.querySelectorAll('.essay-section')].map(s => s.classList.contains('visible'))`)
+        const hidden = await evaluate(`[...document.querySelectorAll('.essay-section')].filter(s => getComputedStyle(s).opacity !== '1' || s.getBoundingClientRect().height === 0).length`)
+        check(hidden === 0, `${page.name} @${width}: every section is there to read (${hidden} hidden)`)
         await evaluate('window.scrollTo(0, document.body.scrollHeight)')
-        await sleep(1200)
-        const after = await evaluate(`[...document.querySelectorAll('.essay-section')].map(s => getComputedStyle(s).opacity)`)
-        check(after.at(-1) === '1', `${page.name} @${width}: the last section is revealed when scrolled to (before: ${before.join(',')}; opacity after: ${after.join(',')})`)
+        await sleep(300)
         await shot(`new-${page.name}-${width}-end`)
       }
-    }
-    if (page.path !== '/') {
-      await open(new URL(page.path, base).href, 1440, { reducedMotion: true })
-      const opacities = await evaluate(`[...document.querySelectorAll('.essay-section')].map(s => getComputedStyle(s).opacity)`)
-      check(opacities.every(o => o === '1'), `${page.name}: with reduced motion every section is there at once (${opacities.join(',')})`)
     }
   }
 

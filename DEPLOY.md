@@ -10,9 +10,10 @@ Worker named `wormnews` that has no code of its own, only static assets (static 
   `wn:slug` and `wn:publishedAt` in the graph's `:user:rdf`; later title edits never move it.
 - The pages: `/` (essays newest first), `/<slug>/` (numbered sections at each level-2 heading), `404.html` (a real
   404), `feed.xml` (Atom, summaries only), `sitemap.xml`, `robots.txt`, `_headers` (CSP and the security headers
-  CloudFront sent). Drafts appear in no published file. Fonts still come from Google Fonts, as before.
-- The look is the Lit site's, ported (`publisher/site/`); the ink shader runs on raw WebGL instead of three.js and
-  stands still for readers who ask for less motion. Text is readable without JavaScript.
+  CloudFront sent). Drafts appear in no published file. Fonts come from Google Fonts.
+- The look (`publisher/site/site.css`, since 2026-12-08): black type on white, set large, in Newsreader; one accent
+  colour; a worm at the end of each essay. A section's numeral and title stand in the margin beside it. The pages
+  carry no script (the CSP says `script-src 'none'`); the Lit site's ink shader and scroll reveals are gone.
 
 ## In Sophia (the owner)
 

@@ -3,8 +3,8 @@
 //   renderSite(model, { mode: 'publish' | 'preview' }) -> { files: Map<path, { body, type }>, essays, drafts }
 //
 // Published essays live at /<slug>/ (today's addresses), the front page lists them newest first, and every page is
-// complete HTML (the page script only adds the ink field and the reveal). A preview also renders the drafts at the
-// address they would get, marked as drafts and as a preview; nothing of a preview is ever deployed.
+// complete HTML with one stylesheet and no script. A preview also renders the drafts at the address they would get,
+// marked as drafts and as a preview; nothing of a preview is ever deployed.
 
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -14,25 +14,33 @@ import { escapeHtml, renderEssayBody, RenderRefusal } from './tiptap-html.mjs'
 import { excerpt, previewSlug } from './model.mjs'
 
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'site')
-const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@400;500&family=Spectral:ital,wght@0,400;0,500;1,400;1,500&display=swap'
-/** The one inline script: it tells the stylesheet that the page script runs, before the first paint. */
-const HEAD_SCRIPT = "document.documentElement.classList.add('js')"
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap'
+/** The one ornament: a worm, drawn inline (no request; its colour is the stylesheet's). */
+const WORM = '<svg class="worm" viewBox="0 0 62 16" width="62" height="16" aria-hidden="true"><path d="M3 8c5-7 9-7 14 0s9 7 14 0 9-7 14 0 9 7 14 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 const sha8 = body => createHash('sha256').update(body).digest('hex').slice(0, 10)
-const sha256b64 = body => createHash('sha256').update(body).digest('base64')
+
+/** 2026-02-18 as "18 February 2026" (the date as written, no time zone in it). */
+function longDate(iso) {
+  const [year, month, day] = String(iso ?? '').split('-').map(Number)
+  return year && month && day ? `${day} ${MONTHS[month - 1]} ${year}` : ''
+}
+
+function dateTag(iso) {
+  const text = longDate(iso)
+  return text ? `<time class="label" datetime="${escapeHtml(iso)}">${text}</time>` : ''
+}
 
 function siteAssets() {
   const css = readFileSync(join(SITE_DIR, 'site.css'), 'utf8')
-  const js = readFileSync(join(SITE_DIR, 'ink.js'), 'utf8')
   const binaries = ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png'].map(name => [
     `/${name}`,
     { body: readFileSync(join(SITE_DIR, name)), type: name.endsWith('.ico') ? 'image/x-icon' : 'image/png' },
   ])
   return {
     cssPath: `/assets/site.${sha8(css)}.css`,
-    jsPath: `/assets/ink.${sha8(js)}.js`,
     css,
-    js,
     binaries,
   }
 }
@@ -41,7 +49,7 @@ function siteAssets() {
 export function contentSecurityPolicy() {
   return [
     "default-src 'self'",
-    `script-src 'self' 'sha256-${sha256b64(HEAD_SCRIPT)}'`,
+    "script-src 'none'",
     "style-src 'self' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
@@ -68,7 +76,7 @@ function head({ title, ogTitle = title, description, canonical, type, publishedA
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t}</title>
 <meta name="description" content="${d}">
-<meta name="theme-color" content="#1a1a1a">
+<meta name="theme-color" content="#ffffff">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${escapeHtml(canonical)}">
 <link rel="alternate" type="application/atom+xml" title="${escapeHtml(site.feedTitle)}" href="/feed.xml">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -87,29 +95,52 @@ ${publishedAt ? `<meta property="article:published_time" content="${publishedAt}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS_CSS.replace(/&/g, '&amp;')}">
 <link rel="stylesheet" href="${assets.cssPath}">
-<script>${HEAD_SCRIPT}</script>
-<script type="module" src="${assets.jsPath}"></script>
 </head>
 `
 }
 
-function chrome({ nav, preview, draft }) {
+function chrome({ nav, preview, draft, site }) {
   return {
-    before: `${nav ? '<nav class="site-nav"><a class="nav-home" href="/">worm news</a></nav>\n' : ''}<main>\n`,
+    before: `${nav ? '<header class="site-bar"><div class="wrap"><div class="site-bar-inner"><a class="nav-home" href="/">worm news</a></div></div></header>\n' : ''}<main>\n`,
     after: `</main>
-<div class="site-mark" aria-hidden="true">worm news</div>
+<footer class="site-foot"><div class="wrap"><div class="site-foot-inner label">
+<span>${escapeHtml(site.title)} · ${escapeHtml(site.author)}</span>
+<a href="/feed.xml">feed</a>
+</div></div></footer>
 ${preview ? `<div class="preview-tag">${draft ? 'preview · draft, not published' : 'preview'}</div>\n` : ''}</body>
 </html>
 `,
   }
 }
 
-function essayPage(essay, { site, assets, preview }) {
+/** The other essays, offered under the one just read: the next newer, then the next older. */
+function moreLinks(essay, published) {
+  const at = published.findIndex(other => other.id === essay.id)
+  if (at < 0) return ''
+  const links = [
+    ['newer', published[at - 1]],
+    ['older', published[at + 1]],
+  ].filter(([, other]) => other)
+  if (!links.length) return ''
+  return `<nav class="more" aria-label="More essays">
+${links
+  .map(
+    ([label, other]) => `<a class="more-link" href="/${other.slug}/">
+<span class="label">${label}</span>
+<span><span class="more-title">${escapeHtml(other.title)}</span>${other.description ? `<span class="more-deck">${escapeHtml(other.description)}</span>` : ''}</span>
+</a>`,
+  )
+  .join('\n')}
+</nav>
+`
+}
+
+function essayPage(essay, { site, assets, preview, published }) {
   const body = renderEssayBody(essay.body, `"${essay.title}"`)
   const canonical = `${site.origin}/${essay.slug}/`
   const description = essay.description || excerpt(essay.body, 160)
   const draft = essay.state !== 'published'
-  const { before, after } = chrome({ nav: true, preview, draft })
+  const { before, after } = chrome({ nav: true, preview, draft, site })
   const sections = body.sections
     .map(section => `<section class="essay-section" data-section="${section.id}">
 <header class="section-header">
@@ -134,45 +165,52 @@ ${section.html}
       site,
       noindex: draft,
     }) +
-    `<body>\n${before}<article class="essay-container">
+    `<body>\n${before}<article class="essay wrap">
 <header class="essay-header">
+${draft ? '<span class="label">draft</span>' : dateTag(essay.publishedAt)}
 <h1 class="essay-title">${escapeHtml(essay.title)}</h1>
-</header>
+${essay.description ? `<p class="essay-deck">${escapeHtml(essay.description)}</p>\n` : ''}</header>
+<div class="essay-body">
 ${body.lede ? `<div class="essay-lede">\n${body.lede}\n</div>\n` : ''}${sections}
-</article>
+</div>
+<div class="essay-end">${WORM}</div>
+${moreLinks(essay, published)}</article>
 ${after}`
   )
 }
 
-function listItem(essay, { draft }) {
-  return `<li class="essay-item${draft ? ' is-draft' : ''}">
-<a class="essay-link" href="/${essay.slug}/">
-<h2 class="list-title">${escapeHtml(essay.title)}</h2>
-${essay.description ? `<p class="list-description">${escapeHtml(essay.description)}</p>\n` : ''}</a>
+function listItem(essay, { draft, number }) {
+  return `<li class="entry${draft ? ' is-draft' : ''}">
+<a class="entry-link" href="/${essay.slug}/">
+<span class="label entry-number">${draft ? 'draft' : `No. ${number}`}</span>
+<h2 class="entry-title">${escapeHtml(essay.title)}</h2>
+${draft ? '<span></span>' : dateTag(essay.publishedAt)}
+${essay.description ? `<p class="entry-deck">${escapeHtml(essay.description)}</p>\n` : ''}</a>
 </li>`
 }
 
 function homePage(published, drafts, { site, assets, preview }) {
-  const { before, after } = chrome({ nav: false, preview, draft: false })
+  const { before, after } = chrome({ nav: false, preview, draft: false, site })
   return (
     head({ title: site.title, description: site.description, canonical: `${site.origin}/`, type: 'website', assets, site }) +
-    `<body>\n${before}<div class="home-container">
-<header class="home-header">
-<h1 class="site-title">${escapeHtml(site.title)}</h1>
+    `<body>\n${before}<div class="wrap">
+<header class="masthead">
+<h1 class="wordmark">${escapeHtml(site.title)}</h1>
+<p class="masthead-line"><span class="masthead-tagline">${escapeHtml(site.shortDescription || site.description)}</span><span class="label">${escapeHtml(site.author)}</span></p>
 </header>
-<ul class="essay-list">
-${published.map(essay => listItem(essay, { draft: false })).join('\n')}
-</ul>
-${drafts.length ? `<p class="drafts-heading">drafts · preview only</p>\n<ul class="essay-list">\n${drafts.map(essay => listItem(essay, { draft: true })).join('\n')}\n</ul>\n` : ''}</div>
+<ol class="index" reversed>
+${published.map((essay, i) => listItem(essay, { draft: false, number: published.length - i })).join('\n')}
+</ol>
+${drafts.length ? `<p class="drafts-heading label">drafts · preview only</p>\n<ul class="index">\n${drafts.map(essay => listItem(essay, { draft: true })).join('\n')}\n</ul>\n` : ''}</div>
 ${after}`
   )
 }
 
 function notFoundPage({ site, assets, preview }) {
-  const { before, after } = chrome({ nav: true, preview, draft: false })
+  const { before, after } = chrome({ nav: true, preview, draft: false, site })
   return (
     head({ title: `Not found — ${site.title}`, description: site.description, canonical: `${site.origin}/404.html`, type: 'website', assets, site, noindex: true }) +
-    `<body>\n${before}<div class="error-message">Essay not found.</div>\n${after}`
+    `<body>\n${before}<div class="wrap error-page">\n<p class="error-message">Essay not found.</p>\n${WORM}\n</div>\n${after}`
   )
 }
 
@@ -219,7 +257,7 @@ ${urls.join('\n')}
 `
 }
 
-/** Cloudflare's _headers: the security headers CloudFront sent, with a CSP that admits no inline script but one. */
+/** Cloudflare's _headers: the security headers CloudFront sent, with a CSP that admits no script at all. */
 export function headersFile() {
   return `/*
   Content-Security-Policy: ${contentSecurityPolicy()}
@@ -267,12 +305,11 @@ export function renderSite(model, { mode = 'publish' } = {}) {
 
   for (const essay of [...published, ...drafts]) {
     if (!essay.body) throw new RenderRefusal(`"${essay.title}" was read without its body`)
-    put(`/${essay.slug}/index.html`, essayPage(essay, { site, assets, preview }), 'text/html; charset=utf-8')
+    put(`/${essay.slug}/index.html`, essayPage(essay, { site, assets, preview, published }), 'text/html; charset=utf-8')
   }
   put('/index.html', homePage(published, drafts, { site, assets, preview }), 'text/html; charset=utf-8')
   put('/404.html', notFoundPage({ site, assets, preview }), 'text/html; charset=utf-8')
   put(assets.cssPath, assets.css, 'text/css; charset=utf-8')
-  put(assets.jsPath, assets.js, 'text/javascript; charset=utf-8')
   for (const [path, file] of assets.binaries) put(path, file.body, file.type)
   put('/feed.xml', atomFeed(published, site), 'application/atom+xml; charset=utf-8')
   put('/sitemap.xml', sitemap(published, site), 'application/xml; charset=utf-8')

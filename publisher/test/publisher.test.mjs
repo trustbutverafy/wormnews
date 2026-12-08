@@ -154,7 +154,7 @@ test('the published site: pages, feed, sitemap, headers; no draft anywhere in it
   assert.match(feed, /<summary>lament for the yuppie exile<\/summary>/)
   assert.ok(!feed.includes('I am like an idiot'), 'the feed carries summaries, not full text')
   const headers = String(site.files.get('/_headers').body)
-  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-/)
+  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'none'; /)
   assert.ok(!headers.includes('unsafe-inline'))
 })
 
@@ -176,7 +176,7 @@ test('served as the Worker serves it: /slug and /slug/ reach the essay, an unkno
   try {
     const slash = await fetch(`${url}prufrock-in-mexico-city/`)
     assert.equal(slash.status, 200)
-    assert.match(slash.headers.get('content-security-policy'), /script-src 'self' 'sha256-/)
+    assert.match(slash.headers.get('content-security-policy'), /script-src 'none'/)
     assert.match(await slash.text(), /Wifeless in Mexico City/)
     const bare = await fetch(`${url}prufrock-in-mexico-city`, { redirect: 'manual' })
     assert.equal(bare.status, 307)
