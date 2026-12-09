@@ -4,7 +4,7 @@
 // profile is a fresh temporary folder, always passed explicitly, so no test ever reaches a real Sophia home.
 
 import { spawn, execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -97,6 +97,13 @@ export async function startGardend({ env = {}, prefix = 'wormnews-test-' } = {})
       if (!keepProfile) rmSync(profile, { recursive: true, force: true })
     },
   }
+}
+
+/** The two essays the old site carried, in a folder of their own: what these tests import, whatever the site has since. */
+export function firstEssays(repo) {
+  const dir = mkdtempSync(join(tmpdir(), 'wormnews-essays-'))
+  for (const name of ['critique-of-champagne.md', 'prufrock-in-mexico-city.md']) copyFileSync(join(repo, 'content', 'essays', name), join(dir, name))
+  return dir
 }
 
 /** The old site's rendering of every essay (frontend/plugins/vite-plugin-worm-content.ts, its virtual:essay-content). */

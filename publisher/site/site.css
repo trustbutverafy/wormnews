@@ -31,9 +31,6 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
   background: var(--wn-paper);
   color: var(--wn-ink);
   font-family: var(--wn-serif);
@@ -46,7 +43,7 @@ body {
   overflow-wrap: break-word;
 }
 
-main { display: block; flex: 1; }
+main { display: block; padding-bottom: clamp(4rem, 10vw, 8rem); }
 
 ::selection { background: var(--wn-accent); color: var(--wn-paper); }
 
@@ -79,28 +76,28 @@ a { color: inherit; }
 .masthead { padding-top: clamp(1.5rem, 5vw, 4rem); }
 
 .wordmark {
-  margin: 0 0 0 -0.05em;
-  font-size: clamp(3.6rem, 17.6vw, 16rem);
+  margin: 0;
+  line-height: 0;
+}
+
+/* The banner is a drawing (tools/wordmark.py): its ink runs from one end of the rule to the other. */
+.wordmark-art { display: block; width: 100%; height: auto; }
+
+/* A site by another name gets its name in type. */
+.wordmark:not(:has(svg)) {
+  font-size: clamp(3rem, 14vw, 12rem);
   font-weight: 700;
   line-height: 0.8;
-  letter-spacing: -0.055em;
-  white-space: nowrap;
+  letter-spacing: -0.03em;
 }
 
 .masthead-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.25rem 2rem;
-  margin: clamp(1.4rem, 3.4vw, 3rem) 0 0;
-  padding-bottom: 0.9rem;
+  margin: clamp(0.9rem, 2.2vw, 1.9rem) 0 0;
+  padding-bottom: clamp(0.7rem, 1.2vw, 1rem);
   border-bottom: 4px solid var(--wn-rule);
-}
-
-.masthead-tagline {
   font-size: clamp(1.1rem, 1.9vw, 1.5rem);
   font-style: italic;
+  line-height: 1.2;
 }
 
 .index { list-style: none; margin: 0; padding: 0; }
@@ -122,6 +119,7 @@ a { color: inherit; }
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.03em;
+  word-spacing: 0.05em;
   text-wrap: balance;
 }
 
@@ -147,7 +145,7 @@ a { color: inherit; }
 
 .drafts-heading { margin: 3.5rem 0 0; padding-bottom: 0.9rem; border-bottom: 1px solid var(--wn-rule); }
 
-/* ---- The bar over an essay, the foot under every page ---- */
+/* ---- The bar over an essay ---- */
 
 .site-bar { padding-top: 1.1rem; }
 
@@ -163,24 +161,10 @@ a { color: inherit; }
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 .nav-home:hover { color: var(--wn-accent); }
-
-.site-foot { margin-top: clamp(4rem, 10vw, 8rem); padding-bottom: 2rem; }
-
-.site-foot-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--wn-rule);
-}
-
-.site-foot a { text-decoration: none; }
-.site-foot a:hover { color: var(--wn-accent); text-decoration: underline wavy; text-underline-offset: 0.25em; }
 
 /* ---- Essay ---- */
 
@@ -190,12 +174,13 @@ a { color: inherit; }
 }
 
 .essay-title {
-  margin: 0.35em 0 0 -0.04em;
+  margin: 0.35em 0 0 -0.02em;
   max-width: 13ch;
   font-size: clamp(3rem, 10.5vw, 9.25rem);
   font-weight: 600;
   line-height: 0.88;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
+  word-spacing: 0.06em;
   text-wrap: balance;
 }
 
@@ -219,6 +204,7 @@ a { color: inherit; }
   display: grid;
   grid-template-columns: var(--wn-gutter) minmax(0, var(--wn-measure));
   column-gap: 1.5rem;
+  align-items: baseline;
 }
 
 .essay-lede > *,
@@ -231,31 +217,31 @@ a { color: inherit; }
   border-top: 1px solid var(--wn-rule);
 }
 
-/* A section's numeral and title stand in the margin and stay beside the section while it is read. */
+/*
+ * A section's numeral and title stand in the margin and stay beside the section while it is read. They are one piece
+ * of type: the same face, the same left edge, and the text's own lines (the numeral on the baseline of the section's
+ * first line, the title on the second and after). The numeral is set as small capitals: smaller, and heavier to match.
+ */
 .section-header {
   grid-column: 1;
-  align-self: start;
   position: sticky;
   top: 1.5rem;
   margin: 0;
-  padding-top: 0.2em;
-  line-height: 1.25;
 }
 
 .section-numeral {
-  display: block;
-  font-family: var(--wn-mono);
-  font-size: 0.875rem;
-  letter-spacing: 0.08em;
+  font-size: 0.8em;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.07em;
   color: var(--wn-accent);
 }
 
 .section-title {
-  margin: 0.25rem 0 0;
-  font-size: 1.0625em;
+  margin: 0;
+  font-size: 1em;
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: inherit;
   text-wrap: balance;
 }
 
@@ -316,6 +302,44 @@ a { color: inherit; }
   color: var(--wn-muted);
 }
 
+/*
+ * ---- Verse ----
+ * A poem is set large, a line to a line. A line too long for the page turns over and is indented, so that a turnover
+ * is never taken for a new line. Every fifth line is numbered in the margin, as an edition numbers them. The number
+ * is an empty-width box at the head of its line, so it sits on the line's own baseline wherever it is moved to.
+ */
+.is-verse {
+  --wn-hang: 1.75rem;
+  font-size: clamp(1.2rem, 0.85rem + 1.7vw, 2.125rem);
+  line-height: 1.45;
+}
+
+.is-verse .essay-lede { grid-template-columns: var(--wn-gutter) minmax(0, 1fr); }
+
+.essay-body .stanza { margin: 0 0 1.45em; text-wrap: wrap; }
+.essay-body .stanza:last-child { margin-bottom: 0; }
+.stanza br { display: none; }
+
+.line {
+  display: block;
+  padding-left: var(--wn-hang);
+  text-indent: calc(-1 * var(--wn-hang));
+}
+
+.line[data-n]::before {
+  content: attr(data-n);
+  display: inline-block;
+  width: 0;
+  position: relative;
+  left: calc(-1 * (var(--wn-gutter) + 1.5rem));
+  text-indent: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: var(--wn-accent);
+}
+
 .essay-end {
   display: grid;
   grid-template-columns: var(--wn-gutter) minmax(0, var(--wn-measure));
@@ -343,6 +367,7 @@ a { color: inherit; }
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.028em;
+  word-spacing: 0.05em;
 }
 
 .more-deck { display: block; margin-top: 0.4em; font-size: clamp(1.05rem, 1.6vw, 1.3rem); font-style: italic; line-height: 1.25; }
@@ -360,11 +385,12 @@ a { color: inherit; }
 .error-page { padding-top: clamp(3rem, 10vw, 8rem); }
 
 .error-message {
-  margin: 0 0 2rem -0.04em;
+  margin: 0 0 2rem -0.02em;
   font-size: clamp(3rem, 10.5vw, 9.25rem);
   font-weight: 600;
   line-height: 0.88;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
+  word-spacing: 0.06em;
 }
 
 /* ---- Preview only (never in a published page) ---- */
@@ -398,19 +424,16 @@ a { color: inherit; }
   .section-content,
   .essay-end .worm { grid-column: 1; }
 
-  .section-header {
-    position: static;
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin-bottom: 1.1rem;
-    padding-top: 0;
-  }
-  .section-title { margin: 0; font-size: 1.2em; }
+  .section-header { position: static; margin-bottom: 0.9rem; font-size: 1.15em; line-height: 1.3; }
+
+  /* No margin to number in: the numbers go to the right edge, and a numbered line keeps clear of its number. */
+  .is-verse .essay-lede { grid-template-columns: minmax(0, 1fr); }
+  .line[data-n] { padding-right: 2.25rem; }
+  .line[data-n]::before { left: calc(100% + var(--wn-hang) + 2.25rem); direction: rtl; font-size: 0.8rem; }
   .more-link { row-gap: 0.5rem; }
 }
 
 @media print {
-  .site-bar, .site-foot, .more, .preview-tag { display: none; }
+  .site-bar, .more, .preview-tag { display: none; }
   .section-header { position: static; }
 }

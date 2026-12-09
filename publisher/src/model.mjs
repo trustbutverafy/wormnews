@@ -9,18 +9,19 @@
 // Reading is all a reader token needs. Minting is one SPARQL update (planMint), which this module only writes out;
 // who runs it is the caller's choice (the owner, from the Sophia page or the CLI).
 
-import { plainText } from './tiptap-html.mjs'
+import { isVerse, plainText } from './tiptap-html.mjs'
 
 export const WN = 'https://wormnews.net/ns/site#'
 export const DCTERMS = 'http://purl.org/dc/terms/'
 export const DOC = 'http://mnemosyne.dev/doc#'
 export const XSD_DATE = 'http://www.w3.org/2001/XMLSchema#date'
+export const XSD_YEAR = 'http://www.w3.org/2001/XMLSchema#gYear'
 export const SITE_IRI = 'https://wormnews.net/id/site/wormnews'
 
 export const SITE_DEFAULTS = Object.freeze({
   title: 'worm news',
-  description: 'Personal essays from the underground. Writing by Veronica.',
-  shortDescription: 'Personal essays from the underground.',
+  description: 'black sea dispatches',
+  shortDescription: 'black sea dispatches',
   origin: 'https://wormnews.net',
   author: 'Veronica',
   feedTitle: 'worm news',
@@ -276,10 +277,12 @@ export function previewSlug(essay, taken) {
 
 /** The first words of an essay, for a feed or a page description when the document has none. */
 export function excerpt(doc, limit = 200) {
+  // Verse quoted in a line of prose keeps its lines: a stroke for a line's end, two for a stanza's.
   const text = (doc?.content ?? [])
     .filter(node => node.type === 'paragraph')
-    .map(plainText)
-    .join(' ')
+    .map(node => plainText(node).trim().replace(/\s*\n\s*/g, ' / '))
+    .filter(Boolean)
+    .join(isVerse(doc) ? ' // ' : ' ')
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > limit ? `${text.slice(0, limit).replace(/\s+\S*$/, '')}…` : text

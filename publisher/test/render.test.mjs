@@ -2,10 +2,13 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renderBlock, renderEssayBody, RenderRefusal } from '../src/tiptap-html.mjs'
-import { planMint, slugify } from '../src/model.mjs'
+import { isVerse, renderBlock, renderEssayBody, RenderRefusal } from '../src/tiptap-html.mjs'
+import { excerpt, planMint, slugify } from '../src/model.mjs'
+import { parseEssay } from '../src/importer.mjs'
 
 const p = (...content) => ({ type: 'paragraph', content })
+const doc = (...content) => ({ type: 'doc', content })
+const h = (level, text) => ({ type: 'heading', attrs: { level }, content: [{ type: 'text', text }] })
 const t = (text, ...marks) => (marks.length ? { type: 'text', text, marks: marks.map(type => (typeof type === 'string' ? { type } : type)) } : { type: 'text', text })
 
 test('paragraphs, emphasis, links, breaks and quotes', () => {
@@ -13,8 +16,35 @@ test('paragraphs, emphasis, links, breaks and quotes', () => {
   assert.equal(renderBlock(p(t('see '), t('this', { type: 'link', attrs: { href: 'https://example.org/x?a=1&b=2' } }))), '<p>see <a href="https://example.org/x?a=1&amp;b=2" rel="noopener">this</a></p>')
   assert.equal(renderBlock(p(t('one'), { type: 'hardBreak' }, t('two'))), '<p>one<br>two</p>')
   assert.equal(renderBlock(p(t('she said “go home,” and <left>'))), '<p>she said <span class="q">go home,</span> and &lt;left&gt;</p>')
+  assert.equal(renderBlock(p(t("don't, the wife's, the 90's... but 'tis"))), "<p>don’t, the wife’s, the 90’s… but 'tis</p>")
   assert.equal(renderBlock(p(t('[to be continued]'))), '<p class="fragment-note">[to be continued]</p>')
   assert.equal(renderBlock({ type: 'blockquote', content: [p(t('q'))] }), '<blockquote><p>q</p></blockquote>')
+})
+
+test('a piece that knows only its year; verse keeps its lines', async () => {
+  const essay = await parseEssay('---\nslug: old\ntitle: old\ndate: 2018\n---\n\none\\\ntwo\n')
+  assert.equal(essay.date, '2018')
+  assert.equal(renderBlock(essay.doc.content[0]), '<p>one<br>two</p>')
+  await assert.rejects(parseEssay('---\nslug: x\ntitle: x\ndate: 2018-3\n---\n\nx\n'), /no date/)
+})
+
+test('a poem is set as verse: stanzas of lines, every fifth numbered through the poem; prose with a break is not one', () => {
+  const br = { type: 'hardBreak' }
+  const poem = doc(p(t('one'), br, t('two', 'italic'), br, t('three')), p(t('four'), br, t("five's")))
+  assert.equal(isVerse(poem), true)
+  const body = renderEssayBody(poem)
+  assert.equal(body.verse, true)
+  assert.deepEqual(body.sections, [])
+  assert.equal(
+    body.lede,
+    '<p class="stanza"><span class="line">one</span><br>\n<span class="line"><em>two</em></span><br>\n<span class="line">three</span></p>\n' +
+      '<p class="stanza"><span class="line">four</span><br>\n<span class="line" data-n="5">five’s</span></p>',
+  )
+  assert.equal(excerpt(poem), "one / two / three // four / five's")
+  const prose = doc(p(t('a long paragraph')), p(t('an address,'), br, t('on two lines')), p(t('and another paragraph')))
+  assert.equal(isVerse(prose), false)
+  assert.equal(renderEssayBody(prose).verse, false)
+  assert.equal(isVerse(doc(h(2, 'A section'), p(t('one'), br, t('two')))), false)
 })
 
 test('her comments and text styling never reach a page', () => {

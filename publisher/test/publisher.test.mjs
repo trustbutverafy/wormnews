@@ -13,8 +13,8 @@ import { planMint, readSite } from '../src/model.mjs'
 import { serveSite, writeSite } from '../src/output.mjs'
 import { buildPreview, NeedsOwnerWrite, publish, readSettings, status } from '../src/publish.mjs'
 import { renderSite } from '../src/site.mjs'
-import { renderEssayBody } from '../src/tiptap-html.mjs'
-import { normalizeHtml, oldEssayContent, startGardend } from './harness.mjs'
+import { renderEssayBody, typeset } from '../src/tiptap-html.mjs'
+import { firstEssays, normalizeHtml, oldEssayContent, startGardend } from './harness.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const GRAPH = 'wormnews'
@@ -34,7 +34,7 @@ after(async () => {
 const settings = () => ({ ...readSettings({}), graphId: GRAPH })
 
 test('import: a dry run changes nothing; the import creates the graph, the folders and both essays, once', async () => {
-  const contentDir = join(REPO, 'content', 'essays')
+  const contentDir = firstEssays(REPO)
   const dry = await importEssays(engine.gardend, { graphId: GRAPH, contentDir })
   assert.equal(dry.applied, false)
   assert.ok(dry.actions.includes(`create graph "${GRAPH}"`))
@@ -61,7 +61,7 @@ test('the graph reads back as the site: titles without "[draft] ", descriptions,
   assert.equal(planMint(model).update, null, 'the imported essays need nothing minted')
 })
 
-test('each essay renders as the old site rendered it: same sections, numerals, titles, text and emphasis', async () => {
+test('each essay renders as the old site rendered it: same sections, numerals, titles, text (its apostrophes set as type) and emphasis', async () => {
   const old = await oldEssayContent(REPO)
   const model = await readSite(engine.gardend, GRAPH)
   for (const essay of model.essays) {
@@ -70,7 +70,7 @@ test('each essay renders as the old site rendered it: same sections, numerals, t
     assert.equal(now.lede, '', `${essay.slug}: no text before the first section`)
     assert.deepEqual(now.sections.map(s => [s.numeral, s.title]), before.sections.map(s => [s.numeral, s.title]), `${essay.slug}: sections`)
     for (const [i, section] of now.sections.entries()) {
-      assert.equal(normalizeHtml(section.html), normalizeHtml(before.sections[i].content), `${essay.slug} section ${section.numeral}`)
+      assert.equal(normalizeHtml(section.html), typeset(normalizeHtml(before.sections[i].content)), `${essay.slug} section ${section.numeral}`)
     }
   }
 })

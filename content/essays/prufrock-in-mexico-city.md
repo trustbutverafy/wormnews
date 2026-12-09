@@ -24,7 +24,7 @@ Every now and then there are euphoric highs, or even just subdued states of calm
 
 It's embarrassing to quote Gil Scott-Heron when you were introduced to him by *My Beautiful Dark Twisted Fantasy*, but:
 
-> All I want is a good home and a wife
+> All I want is a good home and a wife\
 > And children and some food to feed them every night
 
 During one of my stints in Mexico City, apart from my wife, I stayed in a long-term hotel geared towards tourists and corporate travelers. One afternoon, after trying and failing to buy a guitar, I sat on the roof and read some essays by Walter Benjamin. In one of them he talks about collecting books (assuring you with a smile that it is freakish behavior to collect books). Over the course of the essay, he narrates his past collecting and the ongoing process of unpacking—after two long years of constant migration—his library, which he has been dragging along in wooden crates.

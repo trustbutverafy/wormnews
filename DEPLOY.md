@@ -12,8 +12,12 @@ Worker named `wormnews` that has no code of its own, only static assets (static 
   404), `feed.xml` (Atom, summaries only), `sitemap.xml`, `robots.txt`, `_headers` (CSP and the security headers
   CloudFront sent). Drafts appear in no published file. Fonts come from Google Fonts.
 - The look (`publisher/site/site.css`, since 2026-12-08): black type on white, set large, in Newsreader; one accent
-  colour; a worm at the end of each essay. A section's numeral and title stand in the margin beside it. The pages
-  carry no script (the CSP says `script-src 'none'`); the Lit site's ink shader and scroll reveals are gone.
+  colour; a worm at the end of each essay. A section's numeral and title stand in the margin beside it, on the
+  text's own lines. The banner is a drawing (`publisher/site/wordmark.svg`, made by `publisher/tools/wordmark.py`,
+  which holds its letter spacing), so it runs the full width at every size. Apostrophes and ellipses typed plain
+  are set as type when a page is rendered. A piece that is all hand-broken lines is a poem and is set as verse:
+  large, a long line turning over with an indent, every fifth line numbered in the margin. The pages carry no
+  script (the CSP says `script-src 'none'`); the Lit site's ink shader and scroll reveals are gone.
 
 ## In Sophia (the owner)
 

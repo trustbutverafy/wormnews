@@ -8,7 +8,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DCTERMS, documentIri, SITE_DEFAULTS, SITE_IRI, userRdfGraph, WN, XSD_DATE } from './model.mjs'
+import { DCTERMS, documentIri, SITE_DEFAULTS, SITE_IRI, userRdfGraph, WN, XSD_DATE, XSD_YEAR } from './model.mjs'
 
 const DRAFT_PREFIX = /^\s*\[draft\]\s*/i
 
@@ -106,7 +106,8 @@ export async function parseEssay(markdownText) {
   const prepared = content.replace(/\{\{"([^"]+)"\}\}/g, '“$1”')
   const tokens = marked.lexer(prepared, { gfm: true, breaks: false })
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date ?? '')
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`the essay "${data.title}" has no date (YYYY-MM-DD)`)
+  // An old piece may know only its year.
+  if (!/^\d{4}(-\d{2}-\d{2})?$/.test(date)) throw new Error(`the essay "${data.title}" has no date (YYYY-MM-DD, or a year alone)`)
   if (!data.slug) throw new Error(`the essay "${data.title}" has no slug`)
   return {
     slug: String(data.slug),
@@ -204,7 +205,7 @@ INSERT DATA { GRAPH <${userRdfGraph(graphId)}> {
     await gardend.call('sparql_update', {
       graphId,
       update: `PREFIX wn: <${WN}> INSERT DATA { GRAPH <${userRdfGraph(graphId)}> {
-  <${documentIri(documentId)}> wn:slug ${JSON.stringify(essay.slug)} ; wn:publishedAt "${essay.date}"^^<${XSD_DATE}> .
+  <${documentIri(documentId)}> wn:slug ${JSON.stringify(essay.slug)} ; wn:publishedAt "${essay.date}"^^<${essay.date.length === 4 ? XSD_YEAR : XSD_DATE}> .
 } }`,
     })
   }

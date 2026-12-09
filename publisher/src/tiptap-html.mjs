@@ -55,9 +55,19 @@ function safeHref(href, where) {
   throw new RenderRefusal(`a link to "${value}" is not http(s), mailto or a site path`, where)
 }
 
+/**
+ * The typewriter's marks set as type: an apostrophe after a letter or figure (don't, wife's, the 90's) and three full
+ * stops. Nothing else is guessed at: a ' that opens a word stays as typed.
+ */
+export function typeset(text) {
+  return String(text)
+    .replace(/(?<=[\p{L}\p{N}])'/gu, '’')
+    .replace(/\.\.\./g, '…')
+}
+
 function renderText(text) {
   // “…” within one text run: the display-face quote span. Unbalanced quotes stay as typed.
-  return escapeHtml(text).replace(/“([^“”]*)”/g, '<span class="q">$1</span>')
+  return escapeHtml(typeset(text)).replace(/“([^“”]*)”/g, '<span class="q">$1</span>')
 }
 
 function renderInline(nodes, where) {
@@ -120,13 +130,52 @@ export function renderBlock(node, where = 'doc', { headingOffset = 0 } = {}) {
   throw new RenderRefusal(`the block "${node.type}"`, where)
 }
 
+const isEmptyParagraph = node => node.type === 'paragraph' && !(node.content ?? []).length
+
+/**
+ * A poem: nothing but paragraphs (its stanzas), with lines broken by hand, at least as many breaks as stanzas.
+ * Prose with a stray line break in it is not one.
+ */
+export function isVerse(doc) {
+  const blocks = (doc?.content ?? []).filter(node => !isEmptyParagraph(node))
+  if (!blocks.length || !blocks.every(node => node.type === 'paragraph')) return false
+  const breaks = blocks.reduce((count, node) => count + node.content.filter(child => child.type === 'hardBreak').length, 0)
+  return breaks >= blocks.length
+}
+
+/**
+ * A poem as stanzas of lines. Each line is its own element so that one too long for the page can turn over and be
+ * indented; every fifth line carries its number (counted through the whole poem) for the margin. The <br>s are for
+ * a reader without the stylesheet.
+ */
+function renderVerse(doc, label) {
+  let number = 0
+  return (doc.content ?? [])
+    .filter(node => !isEmptyParagraph(node))
+    .map((stanza, index) => {
+      const lines = [[]]
+      for (const child of stanza.content) {
+        if (child.type === 'hardBreak') lines.push([])
+        else lines[lines.length - 1].push(child)
+      }
+      const html = lines.map(nodes => {
+        number += 1
+        return `<span class="line"${number % 5 === 0 ? ` data-n="${number}"` : ''}>${renderInline(nodes, `${label} > paragraph[${index}]`)}</span>`
+      })
+      return `<p class="stanza">${html.join('<br>\n')}</p>`
+    })
+    .join('\n')
+}
+
 /**
  * An essay: its body cut into numbered sections at every level-2 heading, as the Markdown site cut it at `## `.
  * Text before the first such heading is an unnumbered lede. Headings of level 3 and below stay inside a section.
- * Returns { lede: html, sections: [{ id, numeral, titleHtml, title, html }] }.
+ * Returns { lede: html, sections: [{ id, numeral, titleHtml, title, html }], verse }. A poem (isVerse) is all lede,
+ * set as verse.
  */
 export function renderEssayBody(doc, label = 'document') {
   if (!doc || doc.type !== 'doc') throw new RenderRefusal('the body is not a TipTap document', label)
+  if (isVerse(doc)) return { lede: renderVerse(doc, label), sections: [], verse: true }
   const sections = []
   const lede = []
   for (const [index, node] of (doc.content ?? []).entries()) {
@@ -148,6 +197,7 @@ export function renderEssayBody(doc, label = 'document') {
   return {
     lede: lede.join('\n'),
     sections: sections.map(({ parts, ...section }) => ({ ...section, html: parts.join('\n') })),
+    verse: false,
   }
 }
 

@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Gardend } from '../src/gardend.mjs'
 import { importEssays } from '../src/importer.mjs'
-import { freePort, startGardend } from './harness.mjs'
+import { firstEssays, freePort, startGardend } from './harness.mjs'
 
 const PUBLISHER = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO = resolve(PUBLISHER, '..')
@@ -31,7 +31,7 @@ before(async () => {
   engine = await startGardend({ env: { GARDEN_SERVICES_DIR: services } })
   control = new Gardend({ mcpUrl: `${engine.apiUrl}/control/mcp`, token: engine.key() })
   previewPort = await freePort()
-  await importEssays(engine.gardend, { graphId: GRAPH, contentDir: join(REPO, 'content', 'essays'), apply: true })
+  await importEssays(engine.gardend, { graphId: GRAPH, contentDir: firstEssays(REPO), apply: true })
 })
 
 after(async () => {

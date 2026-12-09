@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { escapeHtml, renderEssayBody, RenderRefusal } from './tiptap-html.mjs'
+import { escapeHtml, renderEssayBody, RenderRefusal, typeset } from './tiptap-html.mjs'
 import { excerpt, previewSlug } from './model.mjs'
 
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'site')
@@ -21,11 +21,15 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const sha8 = body => createHash('sha256').update(body).digest('hex').slice(0, 10)
 
-/** 2026-02-18 as "18 February 2026" (the date as written, no time zone in it). */
+/** 2026-02-18 as "18 February 2026" (the date as written, no time zone in it); a year alone as itself. */
 function longDate(iso) {
   const [year, month, day] = String(iso ?? '').split('-').map(Number)
+  if (year && !month) return String(year)
   return year && month && day ? `${day} ${MONTHS[month - 1]} ${year}` : ''
 }
+
+/** A whole day for the places that need one (the feed): a year alone counts from its first day. */
+const fullDay = iso => (/^\d{4}$/.test(iso) ? `${iso}-01-01` : iso)
 
 function dateTag(iso) {
   const text = longDate(iso)
@@ -42,6 +46,8 @@ function siteAssets() {
     cssPath: `/assets/site.${sha8(css)}.css`,
     css,
     binaries,
+    // The banner, drawn (tools/wordmark.py): it says "worm news" and nothing else.
+    wordmark: readFileSync(join(SITE_DIR, 'wordmark.svg'), 'utf8').trim(),
   }
 }
 
@@ -99,14 +105,10 @@ ${publishedAt ? `<meta property="article:published_time" content="${publishedAt}
 `
 }
 
-function chrome({ nav, preview, draft, site }) {
+function chrome({ nav, preview, draft }) {
   return {
     before: `${nav ? '<header class="site-bar"><div class="wrap"><div class="site-bar-inner"><a class="nav-home" href="/">worm news</a></div></div></header>\n' : ''}<main>\n`,
     after: `</main>
-<footer class="site-foot"><div class="wrap"><div class="site-foot-inner label">
-<span>${escapeHtml(site.title)} · ${escapeHtml(site.author)}</span>
-<a href="/feed.xml">feed</a>
-</div></div></footer>
 ${preview ? `<div class="preview-tag">${draft ? 'preview · draft, not published' : 'preview'}</div>\n` : ''}</body>
 </html>
 `,
@@ -127,7 +129,7 @@ ${links
   .map(
     ([label, other]) => `<a class="more-link" href="/${other.slug}/">
 <span class="label">${label}</span>
-<span><span class="more-title">${escapeHtml(other.title)}</span>${other.description ? `<span class="more-deck">${escapeHtml(other.description)}</span>` : ''}</span>
+<span><span class="more-title">${escapeHtml(typeset(other.title))}</span>${other.description ? `<span class="more-deck">${escapeHtml(typeset(other.description))}</span>` : ''}</span>
 </a>`,
   )
   .join('\n')}
@@ -168,9 +170,9 @@ ${section.html}
     `<body>\n${before}<article class="essay wrap">
 <header class="essay-header">
 ${draft ? '<span class="label">draft</span>' : dateTag(essay.publishedAt)}
-<h1 class="essay-title">${escapeHtml(essay.title)}</h1>
-${essay.description ? `<p class="essay-deck">${escapeHtml(essay.description)}</p>\n` : ''}</header>
-<div class="essay-body">
+<h1 class="essay-title">${escapeHtml(typeset(essay.title))}</h1>
+${essay.description ? `<p class="essay-deck">${escapeHtml(typeset(essay.description))}</p>\n` : ''}</header>
+<div class="essay-body${body.verse ? ' is-verse' : ''}">
 ${body.lede ? `<div class="essay-lede">\n${body.lede}\n</div>\n` : ''}${sections}
 </div>
 <div class="essay-end">${WORM}</div>
@@ -183,9 +185,9 @@ function listItem(essay, { draft, number }) {
   return `<li class="entry${draft ? ' is-draft' : ''}">
 <a class="entry-link" href="/${essay.slug}/">
 <span class="label entry-number">${draft ? 'draft' : `No. ${number}`}</span>
-<h2 class="entry-title">${escapeHtml(essay.title)}</h2>
+<h2 class="entry-title">${escapeHtml(typeset(essay.title))}</h2>
 ${draft ? '<span></span>' : dateTag(essay.publishedAt)}
-${essay.description ? `<p class="entry-deck">${escapeHtml(essay.description)}</p>\n` : ''}</a>
+${essay.description ? `<p class="entry-deck">${escapeHtml(typeset(essay.description))}</p>\n` : ''}</a>
 </li>`
 }
 
@@ -195,8 +197,8 @@ function homePage(published, drafts, { site, assets, preview }) {
     head({ title: site.title, description: site.description, canonical: `${site.origin}/`, type: 'website', assets, site }) +
     `<body>\n${before}<div class="wrap">
 <header class="masthead">
-<h1 class="wordmark">${escapeHtml(site.title)}</h1>
-<p class="masthead-line"><span class="masthead-tagline">${escapeHtml(site.shortDescription || site.description)}</span><span class="label">${escapeHtml(site.author)}</span></p>
+<h1 class="wordmark">${site.title === 'worm news' ? assets.wordmark : escapeHtml(site.title)}</h1>
+<p class="masthead-line">${escapeHtml(site.shortDescription || site.description)}</p>
 </header>
 <ol class="index" reversed>
 ${published.map((essay, i) => listItem(essay, { draft: false, number: published.length - i })).join('\n')}
@@ -227,7 +229,7 @@ function atomFeed(published, site) {
     <title>${xml(essay.title)}</title>
     <link rel="alternate" type="text/html" href="${xml(url)}"/>
     <id>${xml(url)}</id>
-    <published>${essay.publishedAt}T00:00:00Z</published>
+    <published>${fullDay(essay.publishedAt)}T00:00:00Z</published>
     <updated>${isoDate(Math.max(essay.updatedAt ?? 0, Date.parse(essay.publishedAt) || 0))}</updated>
     <summary>${xml(summary)}</summary>
   </entry>`
