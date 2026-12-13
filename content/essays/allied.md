@@ -1,0 +1,69 @@
+---
+slug: allied
+title: "notes on the movie allied"
+status: published
+date: 2017-06-03
+---
+
+- "After the war? A ranch. With horses."
+- "Woah, that's a lot of 'fucks.'"
+- (kills Nazi with biscotti)
+- (sex in a sandstorm)
+- (Nazi white tie)
+- (Marion Cotillard has baby in middle of German bombing run)
+- "This is really me. As I am before God."
+- (CGI baby)
+- "You're a bloody fool, Max. Marriages made in the field never work!"
+- "Anna's Safe Space" (child-size gas mask)
+- (Highly lethal spy happily transitions into barefoot housewife)
+- "I've got lots of new friends dying to meet you! You'll like them--refugees, intellectuals..."
+- "Let's go pick mushrooms"
+- (sex in a field, picking mushrooms)
+- M: "What the hell is so important?"
+- B: "liberating your country."
+- M: "Then you must go."
+- "We believe your wife is a German spy."
+- "[My wife and I] met in Casablanca, where we assassinated the German ambassador together."
+- "My wife is NOT a spy!"
+- "But, if it is proven that your wife is a spy...you will execute her with your own hand."
+- (Sad Brad slow-motion close-up)
+- (Sad Brad's eyes in a rear-view mirror)
+- (Sad Brad reads Graham Greene)
+- (Sad Brad turns into Incipient Panic Attack Brad)
+- (Sad Brad writes down false information intended to catch his spy wife while getting blowjob from spy wife)
+- (sex in house with sleeping baby; baby does not wake)
+- (Sad Brad flashback to obvious foreshadowing)
+- (Sad Brad tells baby her mom just can't be a spy)
+- "Max--you look like you did the day the barn burned down."
+- (dramatic reveal of mutilated face)
+- [flight attendant is obviously Italian and finds American Airlines pitch for credit card ridiculous and asinine]
+- [three beats]
+- [pitch continues]
+- ["Potential savings of $250 roundtrip"\
+  "Every dollar you spend gets you even closer to your next trip"]
+- "Cheers, Adolf!" (On bomb)
+- (Brad gives pilot a pep talk)
+- "Don't [think about your mother.] Think about your father."
+- "I thought you were out with your mistress!"
+- (Someone does cocaine)
+- (Young Men ask lesbians to kiss)
+- "Excuse me, we have a garden for [making out.]"
+- (Second couple, in greater undress, pops out of closet)
+- (Sad Brad's rogue counter-intelligence operation gets someone killed)
+- (Sad Brad is psychically Cucked Brad at hands of clear analogue for Freud)
+- (apparently, the dead guy is immaterial)
+- "Let's forget the war. Let's make the best day ever."
+- (Union Jack draped over crashed Nazi plane)
+- (Rogue Brad takes a RAF plane to France)
+- (Rogue Brad commandeers local resistance in his Quest to Verify His Love)
+- (The Local Police is no match for Rogue Brad)
+- (Rogue Brad sure looks good in a leather jacket, though)
+- "Don't fuck with me, Delamare!"
+- "Go on!"
+- "The Krauts!"
+- (The Krauts took local girls for ride on a tank)
+- (Drunk Frenchman yells The Marseillaise)
+- (Looks like Rogue Brad is gonna have to kill some Krauts, too)
+- (He did)
+- (Sure looks like the climax of the movie will be Marion Cotillard playing the French national anthem on the piano)
+- (She is a spy, but she loves him)

@@ -1,0 +1,8 @@
+---
+slug: this-page-intentionally-left-blank
+title: "this page intentionally left blank"
+status: published
+date: 2026-11-05
+---
+
+This page intentionally left blank. When I was a child in Uruguay I liked to climb the tree in front of my grandma’s house. I felt a giddy sense of vertigo; surely no one in the world was perched as high as I was. One day I fell down the tree and tasted death, though I got off with just some scrapes. It was like a wooden fireman’s pole for me. From that tree I fantasized about a personal UAV. You think I’m joking, but I intuited the concept of drone surveillance at the age of 6, in Uruguay, if the DREAM Act had passed in 2010 I would surely be responsible for manifold war crimes by now. These days cities pass by me in a phantasmagoric procession. Waiting for the light to turn in the Tenderloin, I wonder if I am not, in fact, in Buenos Aires, trying to find a shitty pizza place with my wife. Most cities in the West are pulling from one palette, I fear, and perhaps all cities are, I will tell you once I have been to Chongqing and Istanbul. O, reader, you do not want, I think, my life of peregrinations. It is pretty sweet though sometimes. I am looking forward to Montevideo in the summer. I missed most of the rainy season in Mexico City. These are nice sentences to write. Why are you still reading this? Everyone is nice to me in Montevideo except in the tourist areas, where at night surly Uruguayans call me slurs. It was a shock to me that Uruguayans could be surly. And surly with me, Veronica, who everyone likes so much? What is going on? I think they should play Ted talks on the speakers at Walmart.
