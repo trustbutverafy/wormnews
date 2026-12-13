@@ -1,7 +1,8 @@
 /*
  * Worm News: black type on white paper, set large. One family (Newsreader), one accent (worm pink), one ornament
- * (a worm at the end of each essay, and the wriggle under a link you point at). No script, no canvas, no motion:
- * the page is its text.
+ * (a worm: at the end of each essay, under a link you point at, and between the parts of a piece typed with ~~~).
+ * No script, no canvas, no motion: the page is its text, and the stylesheet sets what she typed (verse, notes,
+ * epigraphs, lists, breaks) as what it is.
  */
 
 :root {
@@ -20,6 +21,7 @@
   --wn-pad: clamp(20px, 4.5vw, 64px);
   --wn-gutter: 13rem;
   --wn-measure: 38rem;
+  --wn-side: 14rem;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -31,7 +33,6 @@ html {
 
 body {
   margin: 0;
-  background: var(--wn-paper);
   color: var(--wn-ink);
   font-family: var(--wn-serif);
   font-size: 1.125rem;
@@ -100,33 +101,69 @@ a { color: inherit; }
   line-height: 1.2;
 }
 
-.index { list-style: none; margin: 0; padding: 0; }
+/*
+ * The index: the essays newest first, under their years. A year stands once in the margin, large, in old-style
+ * figures, on the baseline of its first title, and stays beside its essays while they go by. A rule across the page
+ * between years; a hairline between the essays of one year. A poem's title is set in italic.
+ */
+.year {
+  display: grid;
+  grid-template-columns: var(--wn-gutter) minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: baseline;
+}
+.year + .year { border-top: 1px solid var(--wn-rule); }
 
-.entry { border-bottom: 1px solid var(--wn-rule); }
+.year-label {
+  position: sticky;
+  top: 0.75rem;
+  margin: 0;
+  font-size: clamp(1.9rem, 3.7vw, 3.1rem);
+  font-weight: 300;
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  color: var(--wn-accent);
+}
+
+.year-entries { list-style: none; margin: 0; padding: 0; min-width: 0; }
+
+.entry + .entry { border-top: 1px solid var(--wn-hair); }
 
 .entry-link {
   display: grid;
-  grid-template-columns: var(--wn-gutter) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 1.5rem;
   align-items: baseline;
-  padding: clamp(1.6rem, 3.4vw, 3rem) 0 clamp(1.5rem, 3.2vw, 2.8rem);
+  padding: clamp(1.05rem, 2.1vw, 1.75rem) 0 clamp(1rem, 2vw, 1.65rem);
   text-decoration: none;
 }
 
 .entry-title {
-  margin: 0;
-  font-size: clamp(2.1rem, 5.6vw, 4.6rem);
+  display: block;
+  font-size: clamp(1.75rem, 3.7vw, 3.1rem);
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.03em;
   word-spacing: 0.05em;
   text-wrap: balance;
 }
+.entry.is-verse .entry-title { font-style: italic; font-weight: 400; letter-spacing: -0.02em; }
+
+.entry-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
 
 .entry-deck {
-  grid-column: 2;
-  margin: 0.55em 0 0;
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  display: block;
+  grid-column: 1;
+  margin: 0.45em 0 0;
+  font-size: clamp(1.05rem, 1.55vw, 1.3rem);
   font-style: italic;
   line-height: 1.25;
   text-wrap: balance;
@@ -143,7 +180,8 @@ a { color: inherit; }
 .entry.is-draft .entry-title,
 .entry.is-draft .entry-deck { color: var(--wn-muted); }
 
-.drafts-heading { margin: 3.5rem 0 0; padding-bottom: 0.9rem; border-bottom: 1px solid var(--wn-rule); }
+.year.is-drafts { margin-top: 3.5rem; border-top: 4px solid var(--wn-rule); }
+.year.is-drafts .year-label { position: static; padding-top: 1.2rem; font-size: 0.75rem; color: var(--wn-muted); }
 
 /* ---- The bar over an essay ---- */
 
@@ -183,6 +221,9 @@ a { color: inherit; }
   word-spacing: 0.06em;
   text-wrap: balance;
 }
+
+/* A poem's title is set in italic, here as on the front page. */
+.is-poem .essay-title { font-style: italic; font-weight: 500; letter-spacing: -0.03em; }
 
 .essay-deck {
   margin: clamp(1.1rem, 2.4vw, 2rem) 0 0;
@@ -261,7 +302,27 @@ a { color: inherit; }
 }
 .essay-body a:hover { color: var(--wn-accent); text-decoration-style: wavy; }
 
-.essay-body h3,
+/* Code in the text (a query, a command) is set in the mono face, a little smaller, and kept on one line. */
+.essay-body code {
+  white-space: nowrap;
+  font-family: var(--wn-mono);
+  font-size: 0.8em;
+  letter-spacing: -0.01em;
+  word-spacing: -0.05em;
+}
+
+/* A piece inside a section is named in small capitals, a little spaced, the way a book names its chapters' parts. */
+.essay-body h3 {
+  margin: 2.4em 0 0.75em;
+  font-size: 1.05em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  font-variant-caps: all-small-caps;
+  text-wrap: balance;
+}
+.section-content > h3:first-child { margin-top: 0; }
+
 .essay-body h4,
 .essay-body h5,
 .essay-body h6 {
@@ -278,6 +339,30 @@ a { color: inherit; }
   border-top: 1px solid var(--wn-rule);
 }
 
+/* A break she typed as *** is an asterism; one she typed as ~~~ is a worm. Both stand in the middle of the text. */
+.essay-body hr.asterism {
+  width: auto;
+  height: auto;
+  margin: 1.9em 0 1.7em;
+  border: 0;
+  text-align: center;
+  line-height: 1;
+}
+.essay-body hr.asterism::after {
+  content: '⁂';
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-size: 1.9em;
+  color: var(--wn-accent);
+}
+
+.essay-body .wriggle {
+  margin: 2.1em 0 2em;
+  text-align: center;
+  line-height: 0;
+  color: var(--wn-accent);
+}
+.wriggle svg { display: inline-block; }
+
 /* Inline quotes keep their marks; a quoted passage is set in, smaller, in italic. */
 .q::before { content: open-quote; }
 .q::after { content: close-quote; }
@@ -292,6 +377,111 @@ a { color: inherit; }
 .essay-body blockquote p { margin-bottom: 0.6em; }
 .essay-body blockquote p:last-child { margin-bottom: 0; }
 .essay-body blockquote em { font-style: normal; }
+
+/* An epigraph: set to the right, smaller, its source under it in roman small capitals after a dash. */
+.essay-body blockquote.epigraph {
+  max-width: 26rem;
+  margin: 0 0 2.4em auto;
+  padding: 0;
+  font-size: 0.86em;
+  line-height: 1.45;
+}
+.essay-body .epigraph-source {
+  margin-top: 0.7em;
+  font-style: normal;
+  text-align: right;
+  letter-spacing: 0.03em;
+  font-variant-caps: all-small-caps;
+}
+.epigraph-source::before { content: '— '; }
+.essay-body .epigraph-source em { font-style: italic; font-variant-caps: normal; letter-spacing: 0; }
+
+/*
+ * Lists. A plain list has no bullets: its items are lines, a little apart. In one, a line wholly in parentheses is a
+ * direction (italic, set in) and a line wholly in brackets an aside (the small print of the room it was written in).
+ * A numbered list hangs its numbers in the margin, and a list inside it is lettered.
+ */
+.essay-body ul,
+.essay-body ol { --wn-indent: 2.25rem; margin: 0 0 1.05em; padding: 0; }
+.essay-body ul { list-style: none; }
+.essay-body ul > li { margin: 0 0 0.5em; text-wrap: pretty; }
+.essay-body ul > li.direction { padding-left: var(--wn-indent); font-style: italic; }
+.essay-body ul > li.aside {
+  margin: 0.9em 0;
+  padding-left: var(--wn-indent);
+  font-family: var(--wn-mono);
+  font-size: 0.72rem;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wn-muted);
+}
+.essay-body ul > li.aside br { display: block; }
+
+.essay-body ol > li { margin: 0 0 0.8em; padding-left: 0.15em; text-wrap: pretty; }
+.essay-body ol > li::marker {
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--wn-accent);
+}
+.essay-body ol ol { margin: 0.7em 0 0 0.2em; list-style-type: lower-alpha; }
+
+/*
+ * Notes. A note's number is called in the text, small, in pink. On a page wide enough the note stands in the right
+ * margin beside its call; otherwise the notes are listed at the end of the essay, and each number is a link there
+ * and back.
+ */
+.essay-body a.fn-ref {
+  padding: 0 0.08em 0 0.1em;
+  font-size: 0.62em;
+  font-weight: 650;
+  line-height: 0;
+  vertical-align: 0.6em;
+  text-decoration: none;
+  color: var(--wn-accent);
+}
+.sidenote { display: none; }
+
+.essay-notes {
+  display: grid;
+  grid-template-columns: var(--wn-gutter) minmax(0, var(--wn-measure));
+  column-gap: 1.5rem;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding-top: clamp(1.1rem, 2.2vw, 1.5rem);
+  border-top: 1px solid var(--wn-rule);
+}
+.essay-notes .notes {
+  grid-column: 2;
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 0.86em;
+  line-height: 1.5;
+}
+.essay-notes li { margin: 0 0 0.7em; padding-left: 0.2em; scroll-margin-top: 2rem; }
+.essay-notes li::marker { font-weight: 650; color: var(--wn-accent); }
+.essay-notes li:target { text-decoration: underline wavy var(--wn-accent); text-decoration-thickness: 0.06em; text-underline-offset: 0.25em; }
+.essay-body a.fn-back { text-decoration: none; color: var(--wn-accent); }
+
+@media (min-width: 1240px) {
+  .sidenote {
+    display: block;
+    float: right;
+    clear: right;
+    width: var(--wn-side);
+    margin: 0.35em calc(-1 * (var(--wn-side) + 2.5rem)) 0.8em 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .sidenote-n { margin-right: 0.15em; font-weight: 650; color: var(--wn-accent); }
+  /* A poem's column runs the width of the page, so its notes are put where a prose page has them. */
+  .is-verse .sidenote {
+    margin-right: max(0px, calc(100% - var(--wn-measure) - var(--wn-side) - 2.5rem));
+    text-indent: 0;
+  }
+  .essay-body a.fn-ref { pointer-events: none; }
+  .essay-notes { display: none; }
+}
 
 .essay-body .fragment-note {
   margin-top: 2.2em;
@@ -412,9 +602,16 @@ a { color: inherit; }
 /* ---- Narrow: one column; the margin's contents move above the text ---- */
 
 @media (max-width: 860px) {
-  .entry-link { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.7rem; }
-  .entry-title { grid-column: 1 / -1; grid-row: 2; }
-  .entry-deck { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+  .year { grid-template-columns: minmax(0, 1fr); }
+  .year-label { position: static; padding-top: 1.2rem; font-size: clamp(1.9rem, 9vw, 2.6rem); }
+  .entry-link { grid-template-columns: minmax(0, 1fr); row-gap: 0.6rem; }
+  .entry-meta { grid-row: 1; flex-direction: row; gap: 1rem; }
+  .entry-title { grid-row: 2; }
+  .entry-deck { grid-column: 1; grid-row: 3; margin-top: 0; }
+
+  .essay-body ol { padding-left: 1.4em; }
+  .essay-notes { grid-template-columns: minmax(0, 1fr); }
+  .essay-notes .notes { grid-column: 1; }
 
   .essay-lede,
   .essay-section,
@@ -435,5 +632,8 @@ a { color: inherit; }
 
 @media print {
   .site-bar, .more, .preview-tag { display: none; }
+  .sidenote { display: none; }
+  .essay-notes { display: grid; }
+  .year-label { position: static; }
   .section-header { position: static; }
 }

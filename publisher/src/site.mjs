@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { escapeHtml, renderEssayBody, RenderRefusal, typeset } from './tiptap-html.mjs'
+import { escapeHtml, isVerse, renderEssayBody, RenderRefusal, typeset, wordCount } from './tiptap-html.mjs'
 import { excerpt, previewSlug } from './model.mjs'
 
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'site')
@@ -26,6 +26,12 @@ function longDate(iso) {
   const [year, month, day] = String(iso ?? '').split('-').map(Number)
   if (year && !month) return String(year)
   return year && month && day ? `${day} ${MONTHS[month - 1]} ${year}` : ''
+}
+
+/** The day and month alone (the front page gives the year once, over its essays); nothing for a year alone. */
+function dayMonth(iso) {
+  const [, month, day] = String(iso ?? '').split('-').map(Number)
+  return month && day ? `${day} ${MONTHS[month - 1]}` : ''
 }
 
 /** A whole day for the places that need one (the feed): a year alone counts from its first day. */
@@ -105,7 +111,7 @@ ${publishedAt ? `<meta property="article:published_time" content="${publishedAt}
 `
 }
 
-function chrome({ nav, preview, draft }) {
+function chrome({ nav, preview, draft, address }) {
   return {
     before: `${nav ? '<header class="site-bar"><div class="wrap"><div class="site-bar-inner"><a class="nav-home" href="/">worm news</a></div></div></header>\n' : ''}<main>\n`,
     after: `</main>
@@ -137,12 +143,23 @@ ${links
 `
 }
 
+/** The notes at the end, for a page too narrow to set them beside the text. */
+function endnotes(notes) {
+  if (!notes.length) return ''
+  return `<aside class="essay-notes" aria-label="Notes">
+<ol class="notes">
+${notes.map(({ n, html }) => `<li id="fn-${n}">${html} <a class="fn-back" href="#fnref-${n}" aria-label="back to the text">↩︎</a></li>`).join('\n')}
+</ol>
+</aside>
+`
+}
+
 function essayPage(essay, { site, assets, preview, published }) {
   const body = renderEssayBody(essay.body, `"${essay.title}"`)
   const canonical = `${site.origin}/${essay.slug}/`
   const description = essay.description || excerpt(essay.body, 160)
   const draft = essay.state !== 'published'
-  const { before, after } = chrome({ nav: true, preview, draft, site })
+  const { before, after } = chrome({ nav: true, preview, draft, address: essay.slug })
   const sections = body.sections
     .map(section => `<section class="essay-section" data-section="${section.id}">
 <header class="section-header">
@@ -167,32 +184,60 @@ ${section.html}
       site,
       noindex: draft,
     }) +
-    `<body>\n${before}<article class="essay wrap">
+    `<body>\n${before}<article class="essay wrap${body.verse ? ' is-poem' : ''}">
 <header class="essay-header">
 ${draft ? '<span class="label">draft</span>' : dateTag(essay.publishedAt)}
 <h1 class="essay-title">${escapeHtml(typeset(essay.title))}</h1>
 ${essay.description ? `<p class="essay-deck">${escapeHtml(typeset(essay.description))}</p>\n` : ''}</header>
 <div class="essay-body${body.verse ? ' is-verse' : ''}">
 ${body.lede ? `<div class="essay-lede">\n${body.lede}\n</div>\n` : ''}${sections}
-</div>
+${endnotes(body.notes)}</div>
 <div class="essay-end">${WORM}</div>
 ${moreLinks(essay, published)}</article>
 ${after}`
   )
 }
 
+/** "1,204 words": the length, set with the number and the day. */
+function words(doc) {
+  const n = wordCount(doc)
+  return `${n.toLocaleString('en-US')} ${n === 1 ? 'word' : 'words'}`
+}
+
 function listItem(essay, { draft, number }) {
-  return `<li class="entry${draft ? ' is-draft' : ''}">
+  const verse = isVerse(essay.body)
+  const when = draft ? '' : dayMonth(essay.publishedAt)
+  return `<li class="entry${draft ? ' is-draft' : ''}${verse ? ' is-verse' : ''}">
 <a class="entry-link" href="/${essay.slug}/">
-<span class="label entry-number">${draft ? 'draft' : `No. ${number}`}</span>
-<h2 class="entry-title">${escapeHtml(typeset(essay.title))}</h2>
-${draft ? '<span></span>' : dateTag(essay.publishedAt)}
-${essay.description ? `<p class="entry-deck">${escapeHtml(typeset(essay.description))}</p>\n` : ''}</a>
+<span class="entry-title">${escapeHtml(typeset(essay.title))}</span>
+<span class="entry-meta label">${draft ? 'draft' : `No. ${number}`}${when ? `<time datetime="${escapeHtml(essay.publishedAt)}">${when}</time>` : ''}<span class="entry-words">${words(essay.body)}</span></span>
+${essay.description ? `<span class="entry-deck">${escapeHtml(typeset(essay.description))}</span>\n` : ''}</a>
 </li>`
 }
 
+/**
+ * The essays, newest first, under their years. A year is set once, large, in the margin beside its essays; each essay
+ * keeps its number (counted from the first) and its day.
+ */
+function yearIndex(published) {
+  const years = []
+  published.forEach((essay, i) => {
+    const year = String(essay.publishedAt).slice(0, 4)
+    if (years[years.length - 1]?.year !== year) years.push({ year, entries: [] })
+    years[years.length - 1].entries.push(listItem(essay, { draft: false, number: published.length - i }))
+  })
+  return years
+    .map(({ year, entries }) => `<section class="year" aria-labelledby="y${year}">
+<h2 class="year-label" id="y${year}">${year}</h2>
+<ol class="year-entries">
+${entries.join('\n')}
+</ol>
+</section>`)
+    .join('\n')
+}
+
 function homePage(published, drafts, { site, assets, preview }) {
-  const { before, after } = chrome({ nav: false, preview, draft: false, site })
+  const { before, after } = chrome({ nav: false, preview, draft: false, address: '' })
   return (
     head({ title: site.title, description: site.description, canonical: `${site.origin}/`, type: 'website', assets, site }) +
     `<body>\n${before}<div class="wrap">
@@ -200,16 +245,16 @@ function homePage(published, drafts, { site, assets, preview }) {
 <h1 class="wordmark">${site.title === 'worm news' ? assets.wordmark : escapeHtml(site.title)}</h1>
 <p class="masthead-line">${escapeHtml(site.shortDescription || site.description)}</p>
 </header>
-<ol class="index" reversed>
-${published.map((essay, i) => listItem(essay, { draft: false, number: published.length - i })).join('\n')}
-</ol>
-${drafts.length ? `<p class="drafts-heading label">drafts · preview only</p>\n<ul class="index">\n${drafts.map(essay => listItem(essay, { draft: true })).join('\n')}\n</ul>\n` : ''}</div>
+<div class="index">
+${yearIndex(published)}
+</div>
+${drafts.length ? `<section class="year is-drafts" aria-label="Drafts">\n<p class="year-label label">drafts · preview only</p>\n<ul class="year-entries">\n${drafts.map(essay => listItem(essay, { draft: true })).join('\n')}\n</ul>\n</section>\n` : ''}</div>
 ${after}`
   )
 }
 
 function notFoundPage({ site, assets, preview }) {
-  const { before, after } = chrome({ nav: true, preview, draft: false, site })
+  const { before, after } = chrome({ nav: true, preview, draft: false, address: '404' })
   return (
     head({ title: `Not found — ${site.title}`, description: site.description, canonical: `${site.origin}/404.html`, type: 'website', assets, site, noindex: true }) +
     `<body>\n${before}<div class="wrap error-page">\n<p class="error-message">Essay not found.</p>\n${WORM}\n</div>\n${after}`

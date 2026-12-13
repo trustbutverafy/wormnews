@@ -4,6 +4,8 @@
 // without the "[draft] " prefix, its description the front matter's, its body TipTap JSON, and its slug and date
 // written to :user:rdf as if it had been minted on its first publish. The Markdown conventions become text the
 // renderer recognises: {{"..."}} becomes “...” and a line that is only [a note] stays a paragraph of its own.
+// Footnotes ([^1] and `[^1]: the note`) become footnote nodes at their calls; a rule keeps the glyph it was typed in
+// (*** or ~~~); lists become TipTap lists.
 // An essay whose slug the graph already holds is left alone, so a second run adds nothing.
 
 import { readdirSync, readFileSync } from 'node:fs'
@@ -11,6 +13,12 @@ import { join } from 'node:path'
 import { DCTERMS, documentIri, SITE_DEFAULTS, SITE_IRI, userRdfGraph, WN, XSD_DATE, XSD_YEAR } from './model.mjs'
 
 const DRAFT_PREFIX = /^\s*\[draft\]\s*/i
+/** A footnote's call, carried through the Markdown lexer as private-use characters around its label. */
+const CALL_OPEN = '\uE000'
+const CALL_CLOSE = '\uE001'
+const CALL = /\uE000([^\uE001]*)\uE001/
+/** A line that is only ~~~ (a fence to Markdown, a break to her) is carried as this paragraph. */
+const WRIGGLE_LINE = '\uE002wriggle\uE002'
 
 function decodeEntities(text) {
   return text
@@ -21,29 +29,29 @@ function decodeEntities(text) {
     .replace(/&amp;/g, '&')
 }
 
-function inlineTokens(tokens, marks = []) {
+function inlineTokens(tokens, marks = [], notes = new Map()) {
   const out = []
   for (const token of tokens ?? []) {
     switch (token.type) {
       case 'text':
       case 'escape':
-        if (token.tokens?.length) out.push(...inlineTokens(token.tokens, marks))
-        else out.push(textNode(decodeEntities(token.text).replace(/\s*\n\s*/g, ' '), marks))
+        if (token.tokens?.length) out.push(...inlineTokens(token.tokens, marks, notes))
+        else out.push(...withCalls(decodeEntities(token.text).replace(/\s*\n\s*/g, ' '), marks, notes))
         break
       case 'em':
-        out.push(...inlineTokens(token.tokens, [...marks, { type: 'italic' }]))
+        out.push(...inlineTokens(token.tokens, [...marks, { type: 'italic' }], notes))
         break
       case 'strong':
-        out.push(...inlineTokens(token.tokens, [...marks, { type: 'bold' }]))
+        out.push(...inlineTokens(token.tokens, [...marks, { type: 'bold' }], notes))
         break
       case 'del':
-        out.push(...inlineTokens(token.tokens, [...marks, { type: 'strike' }]))
+        out.push(...inlineTokens(token.tokens, [...marks, { type: 'strike' }], notes))
         break
       case 'codespan':
         out.push(textNode(decodeEntities(token.text), [...marks, { type: 'code' }]))
         break
       case 'link':
-        out.push(...inlineTokens(token.tokens, [...marks, { type: 'link', attrs: { href: token.href } }]))
+        out.push(...inlineTokens(token.tokens, [...marks, { type: 'link', attrs: { href: token.href } }], notes))
         break
       case 'br':
         out.push({ type: 'hardBreak' })
@@ -53,6 +61,22 @@ function inlineTokens(tokens, marks = []) {
     }
   }
   return mergeText(out)
+}
+
+/** Text with footnote calls in it: the text around each call, and the note itself (its own inline content) at the call. */
+function withCalls(text, marks, notes) {
+  const out = []
+  let rest = text
+  for (let match = rest.match(CALL); match; match = rest.match(CALL)) {
+    out.push(textNode(rest.slice(0, match.index), marks))
+    const note = notes.get(match[1])
+    if (!note) throw new Error(`the footnote [^${match[1]}] is called but never written`)
+    note.called = true
+    out.push({ type: 'footnote', content: note.content })
+    rest = rest.slice(match.index + match[0].length)
+  }
+  out.push(textNode(rest, marks))
+  return out
 }
 
 function textNode(text, marks) {
@@ -73,23 +97,36 @@ function mergeText(nodes) {
   return out
 }
 
-function blockTokens(tokens) {
+function blockTokens(tokens, notes = new Map()) {
   const out = []
   for (const token of tokens ?? []) {
     switch (token.type) {
       case 'space':
         break
       case 'heading':
-        out.push({ type: 'heading', attrs: { level: token.depth }, content: inlineTokens(token.tokens) })
+        out.push({ type: 'heading', attrs: { level: token.depth }, content: inlineTokens(token.tokens, [], notes) })
         break
       case 'paragraph':
-        out.push({ type: 'paragraph', content: inlineTokens(token.tokens) })
+        if (token.text.trim() === WRIGGLE_LINE) out.push({ type: 'horizontalRule', attrs: { glyph: '~~~' } })
+        else out.push({ type: 'paragraph', content: inlineTokens(token.tokens, [], notes) })
+        break
+      // The loose text of a tight list item.
+      case 'text':
+        out.push({ type: 'paragraph', content: inlineTokens(token.tokens ?? [{ type: 'text', text: token.text }], [], notes) })
         break
       case 'blockquote':
-        out.push({ type: 'blockquote', content: blockTokens(token.tokens) })
+        out.push({ type: 'blockquote', content: blockTokens(token.tokens, notes) })
         break
       case 'hr':
-        out.push({ type: 'horizontalRule' })
+        // A rule typed in asterisks keeps them (an asterism); one typed in hyphens or underscores is a plain rule.
+        out.push(/^\*/.test(token.raw.trim()) ? { type: 'horizontalRule', attrs: { glyph: '***' } } : { type: 'horizontalRule' })
+        break
+      case 'list':
+        out.push({
+          type: token.ordered ? 'orderedList' : 'bulletList',
+          ...(token.ordered ? { attrs: { start: Number(token.start) || 1 } } : {}),
+          content: token.items.map(item => ({ type: 'listItem', content: blockTokens(item.tokens, notes) })),
+        })
         break
       default:
         throw new Error(`the importer does not know the Markdown block "${token.type}" (${JSON.stringify(String(token.raw).slice(0, 60))})`)
@@ -103,8 +140,25 @@ export async function parseEssay(markdownText) {
   const { default: matter } = await import('gray-matter')
   const { marked } = await import('marked')
   const { data, content } = matter(markdownText)
-  const prepared = content.replace(/\{\{"([^"]+)"\}\}/g, '“$1”')
+  // Footnotes, as Markdown writes them: [^label] where the note is called, and a line `[^label]: the note` anywhere.
+  const notes = new Map()
+  const withoutNotes = content.replace(/^\[\^([^\]\s]+)\]:[ \t]*(.+)$/gm, (_, label, text) => {
+    if (notes.has(label)) throw new Error(`the footnote [^${label}] is written twice`)
+    notes.set(label, { text, content: null, called: false })
+    return ''
+  })
+  for (const note of notes.values()) {
+    const [paragraph] = marked.lexer(note.text.replace(/\{\{"([^"]+)"\}\}/g, '“$1”'), { gfm: true })
+    note.content = inlineTokens(paragraph?.tokens ?? [])
+  }
+  const prepared = withoutNotes
+    .replace(/\{\{"([^"]+)"\}\}/g, '“$1”')
+    .replace(/\[\^([^\]\s]+)\]/g, `${CALL_OPEN}$1${CALL_CLOSE}`)
+    .replace(/^~~~[ \t]*$/gm, WRIGGLE_LINE)
   const tokens = marked.lexer(prepared, { gfm: true, breaks: false })
+  const doc = { type: 'doc', content: blockTokens(tokens, notes) }
+  const unused = [...notes.entries()].filter(([, note]) => !note.called).map(([label]) => `[^${label}]`)
+  if (unused.length) throw new Error(`the essay "${data.title}" writes ${unused.join(', ')} but never calls it`)
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date ?? '')
   // An old piece may know only its year.
   if (!/^\d{4}(-\d{2}-\d{2})?$/.test(date)) throw new Error(`the essay "${data.title}" has no date (YYYY-MM-DD, or a year alone)`)
@@ -114,7 +168,7 @@ export async function parseEssay(markdownText) {
     title: String(data.title ?? '').replace(DRAFT_PREFIX, '').trim(),
     description: data.description ? String(data.description) : '',
     date,
-    doc: { type: 'doc', content: blockTokens(tokens) },
+    doc,
   }
 }
 

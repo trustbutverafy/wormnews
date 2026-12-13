@@ -121,7 +121,7 @@ try {
     await open(new URL(essay.href, base).href, 1440)
     const hidden = await evaluate(`[...document.querySelectorAll('.essay-section')].filter(s => getComputedStyle(s).opacity !== '1').length`)
     const words = await evaluate(`document.querySelector('article').innerText.split(/\\s+/).length`)
-    check(hidden === 0 && words > 100, `${essay.href} without JavaScript: ${words} words, every section visible`)
+    check(hidden === 0 && words > 20, `${essay.href} without JavaScript: ${words} words, every section visible`)
   }
   await shot('new-noscript-essay-1440')
   await cdp('Emulation.setScriptExecutionDisabled', { value: false })

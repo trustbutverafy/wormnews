@@ -57,7 +57,8 @@ test('anything else is refused, naming where it is', () => {
   assert.throws(() => renderBlock(p({ type: 'wikilink', attrs: {} })), /the inline node "wikilink"/)
   assert.throws(() => renderBlock(p(t('x', { type: 'link', attrs: { href: 'javascript:alert(1)' } }))), /not http/)
   assert.throws(() => renderEssayBody({ type: 'doc', content: [{ type: 'heading', attrs: { level: 1 }, content: [t('T')] }] }), /level-1 heading/)
-  assert.throws(() => renderEssayBody({ type: 'doc', content: [{ type: 'bulletList', content: [] }] }), /bulletList/)
+  assert.throws(() => renderEssayBody({ type: 'doc', content: [{ type: 'codeBlock', content: [] }] }), /codeBlock/)
+  assert.throws(() => renderBlock({ type: 'bulletList', content: [p(t('loose'))] }), /not a list item/)
 })
 
 test('sections at level-2 headings, numbered; a lede before them; empty paragraphs dropped', () => {
@@ -93,4 +94,55 @@ test('slugs: lowercase ASCII, hyphens, unique, never a reserved path', () => {
   assert.deepEqual(plan.mint.map(m => [m.id, m.slug, m.publishedAt]), [['b', 'bees-2', '2026-11-30'], ['c', 'assets-essay', '2026-11-30']])
   assert.match(plan.update, /<urn:b> wn:slug "bees-2" \./)
   assert.match(plan.update, /<urn:b> wn:publishedAt "2026-11-30"\^\^<http:\/\/www.w3.org\/2001\/XMLSchema#date> \./)
+})
+
+test('what she types, set: straight quotes, double hyphens, and the glyph a break was typed in', async () => {
+  assert.equal(renderBlock(p(t('he said "golazo" -- alive--vibrantly'))), '<p>he said <span class="q">golazo</span> — alive\u2060—vibrantly</p>')
+  const essay = await parseEssay('---\nslug: b\ntitle: b\ndate: 2020\n---\n\none\n\n***\n\ntwo\n\n~~~\n\nthree\n\n---\n\nfour\n')
+  assert.deepEqual(essay.doc.content.map(node => node.attrs?.glyph ?? node.type), ['paragraph', '***', 'paragraph', '~~~', 'paragraph', 'horizontalRule', 'paragraph'])
+  const html = renderEssayBody(essay.doc).lede
+  assert.match(html, /<hr class="asterism">/)
+  assert.match(html, /<div class="wriggle" role="separator"><svg/)
+  assert.match(html, /<p>three<\/p>\n<hr>\n<p>four<\/p>/)
+})
+
+test('footnotes: called in the text, numbered in order, set beside it and listed at the end', async () => {
+  const essay = await parseEssay('---\nslug: f\ntitle: f\ndate: 2026-07-07\n---\n\nLoss.[^a] More.[^b]\n\n[^b]: Yale *specifically*.\n[^a]: "Although" -- Joan Didion\n')
+  const body = renderEssayBody(essay.doc)
+  assert.equal(
+    body.lede,
+    '<p>Loss.<a class="fn-ref" id="fnref-1" href="#fn-1" aria-label="note 1">1</a><small class="sidenote"><span class="sidenote-n">1</span> <span class="q">Although</span> — Joan Didion</small>' +
+      ' More.<a class="fn-ref" id="fnref-2" href="#fn-2" aria-label="note 2">2</a><small class="sidenote"><span class="sidenote-n">2</span> Yale <em>specifically</em>.</small></p>',
+  )
+  assert.deepEqual(body.notes.map(note => note.n), [1, 2])
+  assert.equal(excerpt(essay.doc), 'Loss. More.')
+  await assert.rejects(parseEssay('---\nslug: f\ntitle: f\ndate: 2020\n---\n\nx[^1]\n'), /called but never written/)
+  await assert.rejects(parseEssay('---\nslug: f\ntitle: f\ndate: 2020\n---\n\nx\n\n[^1]: never called\n'), /never calls it/)
+})
+
+test('lists: no bullets, directions and asides; numbered with a lettered list inside', async () => {
+  const essay = await parseEssay('---\nslug: l\ntitle: l\ndate: 2017\n---\n\n- "A ranch."\n- (kills Nazi with biscotti)\n- [three beats]\n\n1. one\n2. two\n    1. sub\n')
+  assert.equal(
+    renderEssayBody(essay.doc).lede,
+    '<ul>\n<li><span class="q">A ranch.</span></li>\n<li class="direction">(kills Nazi with biscotti)</li>\n<li class="aside">[three beats]</li>\n</ul>\n' +
+      '<ol>\n<li>one</li>\n<li>two<ol>\n<li>sub</li>\n</ol></li>\n</ol>',
+  )
+})
+
+test('an epigraph is a quotation whose last line starts with a dash', () => {
+  const quote = { type: 'blockquote', content: [p(t('“Why are we still here?”')), p(t('—Emil Cioran, '), t('Anathemas', 'italic'))] }
+  assert.equal(renderBlock(quote), '<blockquote class="epigraph"><p><span class="q">Why are we still here?</span></p><p class="epigraph-source">Emil Cioran, <em>Anathemas</em></p></blockquote>')
+  assert.equal(renderBlock({ type: 'blockquote', content: [p(t('just a quotation'))] }), '<blockquote><p>just a quotation</p></blockquote>')
+})
+
+test('a word count keeps blocks apart, joins contractions and hyphens, and leaves notes out', async () => {
+  const { wordCount } = await import('../src/tiptap-html.mjs')
+  const doc = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'She didn’t want a long-ago porch' }, { type: 'footnote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'four words of note' }] }] }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'on 9/11.' }] },
+    ],
+  }
+  assert.equal(wordCount(doc), 9)
 })
